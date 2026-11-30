@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ReceiptText, Tags, User, Landmark } from "lucide-react";
+import { LayoutDashboard, ReceiptText, Tags, User, Landmark, CalendarDays } from "lucide-react";
 import { useSettings } from "@/lib/settingsContext";
 
 export default function BottomNavbar() {
@@ -14,6 +14,7 @@ export default function BottomNavbar() {
     { label: t("nav.accounts"), href: "/accounts", icon: Landmark },
     { label: t("nav.categories"), href: "/categories", icon: Tags },
     { label: t("nav.transactions"), href: "/transactions", icon: ReceiptText },
+    { label: t("nav.calendar"), href: "/calendar", icon: CalendarDays },
     { label: t("nav.profile"), href: "/profile", icon: User },
   ];
 
@@ -37,8 +38,8 @@ export default function BottomNavbar() {
               href={item.href}
               aria-label={item.label}
               className={`flex items-center gap-2 rounded-full transition-all duration-300 select-none ${isActive
-                  ? "px-4 py-2 bg-emerald-700 text-white shadow-md shadow-emerald-500/30"
-                  : "px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60"
+                ? "px-4 py-2 bg-emerald-700 text-white shadow-md shadow-emerald-500/30"
+                : "px-3 py-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60"
                 }`}
             >
               <Icon className="w-4 h-4 shrink-0" />

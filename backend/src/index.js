@@ -10,6 +10,7 @@ const transactionRoutes = require("./Transactions/transactionRoute");
 const dashboardRoutes = require("./Dashboard/dashboardRoute");
 const accountRoutes = require("./Accounts/accountRoute");
 const allocationRoutes = require("./Allocations/allocationRoute");
+const calendarRoutes = require("./Calendars/calendarRoute")
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -51,6 +52,7 @@ app.use("/transfers", require("./Transfer/transferRoute"));
 app.use("/transactions", transactionRoutes);
 app.use("/chat", require("./Chat/chatRoute"));
 app.use("/dashboard", dashboardRoutes);
+app.use("/calendar", require("./Calendars/calendarRoute"));
 
 // Always start the server on Render / Local
 app.listen(PORT, "0.0.0.0", () => {

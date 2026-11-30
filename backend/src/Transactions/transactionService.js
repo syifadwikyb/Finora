@@ -1,11 +1,15 @@
 const pool = require("../config/db");
 const transactionRepository = require("./transactionRepository");
 const categoryRepository = require("../Categories/categoryRepository");
+const accountRepository = require("../Accounts/accountRepository");
 
 const TRANSACTION_TYPE = Object.freeze({
   INCOME: "income",
   EXPENSE: "expense",
 });
+
+const BALANCE_MODE = Object.freeze({ ENVELOPE: "envelope", FLEXIBLE: "flexible" });
+const normalizeMode = (m) => (m === BALANCE_MODE.FLEXIBLE ? BALANCE_MODE.FLEXIBLE : BALANCE_MODE.ENVELOPE);
 
 const createHttpError = (statusCode, message) => {
   const error = new Error(message);
@@ -79,27 +83,65 @@ const decreaseBalance = async (client, categoryId, userId, amount, context) => {
   );
 };
 
-const applyTransactionEffect = async (client, { type, amount, categoryId, allocations }, userId) => {
+const applyTransactionEffect = async (client, { type, amount, categoryId, accountId, allocations, mode }, userId) => {
+  // Mode Bebas: kategori hanya label, langsung ubah saldo akun (boleh minus)
+  if (mode === BALANCE_MODE.FLEXIBLE) {
+    if (!accountId) throw createHttpError(400, "Account is required");
+    const delta = type === TRANSACTION_TYPE.INCOME ? amount : -amount;
+    await accountRepository.updateAccountBalance(accountId, delta, client);
+    return;
+  }
+
+  // Ambil detail kategori untuk mengetahui apakah kategori ini punya akun spesifik
+  const category = categoryId ? await categoryRepository.findCategoryById(categoryId, userId, client) : null;
+  const isCategoryAccountBound = category && category.account_id && (!accountId || Number(category.account_id) === Number(accountId));
+
   if (type === TRANSACTION_TYPE.INCOME) {
     const { validAllocations, remainingAmount } = summarizeAllocations(amount, allocations);
 
+    // Jika ada alokasi split
     for (const allocation of validAllocations) {
       await categoryRepository.updateCategoryBalance(allocation.category_id, allocation.amount, client);
     }
 
-    if (remainingAmount > 0 && categoryId) {
-      await categoryRepository.updateCategoryBalance(categoryId, remainingAmount, client);
+    if (remainingAmount > 0) {
+      if (isCategoryAccountBound && categoryId) {
+        // Mode Amplop: sisa masuk ke kategori amplop
+        await categoryRepository.updateCategoryBalance(categoryId, remainingAmount, client);
+      } else if (accountId) {
+        // Mode Fleksibel: langsung menambah saldo akun fisik
+        await accountRepository.updateAccountBalance(accountId, remainingAmount, client);
+      }
     }
     return;
   }
 
   if (type === TRANSACTION_TYPE.EXPENSE) {
-    await decreaseBalance(client, categoryId, userId, amount, "this expense");
+    if (isCategoryAccountBound && categoryId) {
+      // Mode Amplop: akun sama dengan kategori -> kurangi saldo kategori amplop
+      await decreaseBalance(client, categoryId, userId, amount, "this expense");
+    } else if (accountId) {
+      // Mode Fleksibel: akun berbeda dari kategori atau kategori universal -> potong saldo akun fisik yang dipilih!
+      await accountRepository.updateAccountBalance(accountId, -amount, client);
+    }
   }
 };
 
 const reverseTransactionEffect = async (client, transaction, userId, action) => {
   const amount = Number(transaction.amount);
+  const categoryId = transaction.category_id;
+  const accountId = transaction.account_id;
+
+  if (transaction.balance_mode === BALANCE_MODE.FLEXIBLE) {
+    if (accountId) {
+      const delta = transaction.type === TRANSACTION_TYPE.INCOME ? -amount : amount;
+      await accountRepository.updateAccountBalance(accountId, delta, client);
+    }
+    return;
+  }
+
+  const category = categoryId ? await categoryRepository.findCategoryById(categoryId, userId, client) : null;
+  const isCategoryAccountBound = category && category.account_id && (!accountId || Number(category.account_id) === Number(accountId));
 
   if (transaction.type === TRANSACTION_TYPE.INCOME) {
     const { validAllocations, remainingAmount } = summarizeAllocations(amount, transaction.allocations);
@@ -109,14 +151,22 @@ const reverseTransactionEffect = async (client, transaction, userId, action) => 
       await decreaseBalance(client, allocation.category_id, userId, allocation.amount, context);
     }
 
-    if (remainingAmount > 0 && transaction.category_id) {
-      await decreaseBalance(client, transaction.category_id, userId, remainingAmount, context);
+    if (remainingAmount > 0) {
+      if (isCategoryAccountBound && categoryId) {
+        await decreaseBalance(client, categoryId, userId, remainingAmount, context);
+      } else if (accountId) {
+        await accountRepository.updateAccountBalance(accountId, -remainingAmount, client);
+      }
     }
     return;
   }
 
-  if (transaction.type === TRANSACTION_TYPE.EXPENSE && transaction.category_id) {
-    await categoryRepository.updateCategoryBalance(transaction.category_id, amount, client);
+  if (transaction.type === TRANSACTION_TYPE.EXPENSE) {
+    if (isCategoryAccountBound && categoryId) {
+      await categoryRepository.updateCategoryBalance(categoryId, amount, client);
+    } else if (accountId) {
+      await accountRepository.updateAccountBalance(accountId, amount, client);
+    }
   }
 };
 
@@ -168,8 +218,10 @@ const createTransaction = async (payload) => {
       ? Number(primaryCategory.account_id)
       : null;
 
+  const mode = normalizeMode(payload.balance_mode);
   const isIncome = payload.type === TRANSACTION_TYPE.INCOME;
-  const allocations = isIncome && Array.isArray(payload.allocations) ? payload.allocations : [];
+  const allocations =
+    mode === BALANCE_MODE.ENVELOPE && isIncome && Array.isArray(payload.allocations) ? payload.allocations : [];
 
   return runInTransaction(async (client) => {
     const createdTransaction = await transactionRepository.createTransaction(
@@ -181,16 +233,17 @@ const createTransaction = async (payload) => {
         account_id: resolvedAccountId,
         allocation_id: null,
         description: payload.description ? String(payload.description).trim() : null,
-        allocations: isIncome ? allocations : null,
+        allocations: isIncome && allocations.length > 0 ? allocations : null,
         transaction_date: payload.transaction_date,
         user_id: payload.user_id,
+        balance_mode: mode,
       },
       client
     );
 
     await applyTransactionEffect(
       client,
-      { type: payload.type, amount, categoryId: primaryCategory.id, allocations },
+      { type: payload.type, amount, categoryId: primaryCategory.id, accountId: resolvedAccountId, allocations, mode },
       payload.user_id
     );
 
@@ -215,6 +268,11 @@ const updateTransaction = async (transactionId, userId, payload) => {
   assertValidAmount(amount);
   assertValidType(type);
 
+  const mode =
+    payload.balance_mode !== undefined
+      ? normalizeMode(payload.balance_mode)
+      : normalizeMode(existingTransaction.balance_mode);
+
   let accountId =
     payload.account_id !== undefined
       ? payload.account_id
@@ -222,7 +280,7 @@ const updateTransaction = async (transactionId, userId, payload) => {
         : null
       : existingTransaction.account_id;
 
-  if (categoryId && !payload.account_id) {
+  if (mode === BALANCE_MODE.ENVELOPE && categoryId && !payload.account_id) {
     const category = await categoryRepository.findCategoryById(categoryId, userId);
     if (category && category.account_id) {
       accountId = Number(category.account_id);
@@ -256,6 +314,7 @@ const updateTransaction = async (transactionId, userId, payload) => {
         : existingTransaction.description,
     allocations: newAllocations,
     transaction_date: payload.transaction_date || existingTransaction.transaction_date,
+    balance_mode: mode,
   };
 
   return runInTransaction(async (client) => {
@@ -273,7 +332,7 @@ const updateTransaction = async (transactionId, userId, payload) => {
     // 3. Terapkan efek saldo yang baru
     await applyTransactionEffect(
       client,
-      { type, amount, categoryId, allocations: newAllocations },
+      { type, amount, categoryId, accountId, allocations: newAllocations, mode },
       userId
     );
 

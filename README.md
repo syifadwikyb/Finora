@@ -6,7 +6,7 @@
 
 **Manage your money, simply.**
 
-A modern personal finance tracker to record income and expenses, move money between categories, manage it all by chatting with an AI assistant, and keep your balances under control. Installable as an app on your phone.
+A modern personal finance tracker to record income and expenses, move money between categories, manage it all by chatting with an AI assistant, and review your month on a calendar. Choose between envelope budgeting and flexible multi-account tracking, in English or Indonesian. Installable as an app on your phone.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-finora--qy.vercel.app-059669?style=for-the-badge&logo=vercel&logoColor=white)](https://finora-qy.vercel.app)
 
@@ -18,7 +18,7 @@ A modern personal finance tracker to record income and expenses, move money betw
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Installable-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-AI%20Assistant-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.4.0-059669?style=flat-square)
+![Version](https://img.shields.io/badge/version-1.5.0-059669?style=flat-square)
 
 [Live Demo](https://finora-qy.vercel.app) · [Features](#features) · [AI Assistant](#ai-assistant) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Install as App](#install-as-an-app) · [Changelog](#changelog)
 
@@ -38,13 +38,16 @@ Finora is built as a responsive web app and can be installed on your phone like 
 
 ## ✨ Features
 
+- **Two app modes**: choose **Allocation (Envelope)** mode, where categories are linked to accounts and keep their own balances, or **Flexible** mode, where categories are just labels and you pick any account (BRI, BCA, Cash, ...) for each transaction. Switch anytime from the Profile page.
+- **Monthly calendar**: see income and expenses for every day of the month, with monthly totals and a donut chart showing the distribution by category. Tap a date to see its transactions.
+- **Multi-language**: use the app in **English** or **Bahasa Indonesia**, switchable from the Profile page.
 - **Income & expense tracking**: record transactions with a title, amount, date, category, and description.
-- **Category balances**: every category keeps its own running balance that updates with each transaction.
+- **Category balances**: in Allocation mode, every category keeps its own running balance that updates with each transaction.
 - **Income allocation**: split one income across multiple categories in a single entry.
 - **Move Money**: transfer funds from one category to another, across accounts or within the same account (for example wallet to bank). The source balance decreases and the destination increases in a single database transaction.
 - **Move history**: moves appear in the transaction history alongside income and expenses, with their own **Move** badge and color. Filter by the **Move** type, category, date range, or search by note, category, or account name. Recent moves also show up on the dashboard.
 - **Edit & delete moves**: update or remove a move at any time. Finora reverses the old balance effect and applies the new one automatically.
-- **Balance protection**: expenses, moves, and any edit or deletion that would reverse funds that were already used are rejected when a category does not have enough balance.
+- **Balance protection**: in Allocation mode, expenses, moves, and any edit or deletion that would reverse funds that were already used are rejected when a category does not have enough balance. In Flexible mode, account balances are allowed to go negative.
 - **Safe edit & delete**: editing or deleting a transaction or a move automatically reverses its old balance effect, inside a database transaction (all or nothing).
 - **AI assistant**: chat in plain language to record income and expenses, move money, or create categories. Powered by Google Gemini, and every action is shown for your confirmation before anything is saved. See [AI Assistant](#ai-assistant).
 - **Secure authentication**: email and password sign-in with email verification, plus Google sign-in, powered by Firebase.
@@ -67,7 +70,9 @@ Tap the floating ✨ button to open **Finora Assistant** and describe what happe
 | `move 100k from Wallet to Bank` | Move Rp 100.000 · Wallet → Bank |
 | `create category Coffee` | Create category "Coffee" |
 
-**What it can do:** record income, record expenses, move money between categories, and create categories. Shorthand such as `25k` or `25rb` and relative dates such as "yesterday" are understood. If something is unclear (a missing amount, or a category that does not exist), the assistant asks instead of guessing.
+**What it can do:** record income, record expenses, move money between categories, create categories and accounts, and edit or delete existing records. Shorthand such as `25k` or `25rb` and relative dates such as "yesterday" are understood. If something is unclear (a missing amount, a category that does not exist, or which account to use in Flexible mode), the assistant asks instead of guessing.
+
+**Multi-language and personality:** the assistant replies in the language you write in, can explain what Finora is, and has a casual, witty tone. It may playfully tease you about unusually large expenses, but it always still carries out your request.
 
 **How it works**
 
@@ -121,7 +126,8 @@ finora/
 │       ├── Transactions/     # Transaction route, controller, service, and repository
 │       ├── Transfer/         # Move Money route, controller, service, and repository
 │       ├── Categories/       # Category service and repository
-|       ├── Chat/             # AI assistant route, controller, service, and tool definitions
+│       ├── Calendars/        # Monthly calendar route, controller, service, and repository
+│       ├── Chat/             # AI assistant route, controller, service, and tool definitions
 │       └── Dashboard/        # Dashboard summary route, controller, service, and repository
 └── package.json              # Root scripts to run frontend and backend together
 ```
@@ -199,6 +205,18 @@ Create a PostgreSQL database and run the schema or migration for your tables (us
 createdb finora
 ```
 
+Version 1.5.0 adds one column to `transactions`. If you are upgrading an existing database, run this (safe to run more than once):
+
+```sql
+ALTER TABLE transactions
+  ADD COLUMN IF NOT EXISTS balance_mode TEXT NOT NULL DEFAULT 'envelope';
+
+CREATE INDEX IF NOT EXISTS idx_transactions_user_date
+  ON transactions (user_id, transaction_date);
+```
+
+Existing transactions are marked as `envelope`, so their behavior does not change. Run the migration **before** deploying the new backend.
+
 ### 5. Run the app
 
 From the project root, start the frontend and backend together:
@@ -249,6 +267,15 @@ The backend needs its own environment variables on its host, including `DATABASE
 <a id="changelog"></a>
 
 ## 📝 Changelog
+
+### 1.5.0
+
+- **New:** two app modes, **Allocation (Envelope)** and **Flexible**, selectable from the Profile page. Flexible mode lets you choose the account for every transaction and allows negative balances.
+- **New:** monthly calendar with daily income and expense totals, a monthly summary, and a donut chart of the distribution by category.
+- **New:** English and Indonesian language support across the app.
+- **Improved:** the AI assistant works in both modes, replies in your language, can explain Finora, and has a lighter, more casual personality.
+- **Improved:** the transaction form's split-allocation rows are wider and easier to use on small screens.
+- **Database:** adds the `balance_mode` column to `transactions` (see [Set up the database](#getting-started)).
 
 ### 1.4.0
 

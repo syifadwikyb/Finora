@@ -485,3 +485,36 @@ export const executeChatActions = async (
   }
   return res.json();
 };
+
+export interface DayTotal {
+  date: string; // YYYY-MM-DD
+  income: number;
+  expense: number;
+  count: number;
+}
+
+export interface CategoryTotal {
+  name: string | null;
+  total: number;
+}
+
+export interface MonthlyCalendar {
+  year: number;
+  month: number;
+  totalIncome: number;
+  totalExpense: number;
+  net: number;
+  days: DayTotal[];
+  categories: { expense: CategoryTotal[]; income: CategoryTotal[] };
+}
+
+export const getMonthlyCalendar = async (year: number, month: number) => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/calendar?year=${year}&month=${month}`);
+  const res = await fetch(url, { headers, cache: "no-store" });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || "Failed to fetch calendar");
+  }
+  return res.json();
+};

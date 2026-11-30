@@ -21,6 +21,7 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.categories": "Kategori",
     "nav.transactions": "Transaksi",
     "nav.profile": "Profil",
+    "nav.calendar": "Kalender",
 
     // Common
     "common.appTitle": "Finora",
@@ -383,6 +384,20 @@ const translations: Record<Language, Record<string, string>> = {
     "hdr.errInvalid": "File bukan gambar yang valid",
     "hdr.errUnsupported": "Browser Anda tidak mendukung pemrosesan gambar",
     "hdr.errGeneric": "Gagal memproses foto",
+
+    // Kalender
+    "hist.title": "Kalender Bulanan",
+    "hist.subtitle": "Lihat pemasukan dan pengeluaran per tanggal.",
+    "hist.income": "Pemasukan",
+    "hist.expense": "Pengeluaran",
+    "hist.net": "Selisih",
+    "hist.prev": "Bulan sebelumnya",
+    "hist.next": "Bulan berikutnya",
+    "hist.noTx": "Tidak ada transaksi pada tanggal ini.",
+    "hist.byCategory": "Distribusi per Kategori",
+    "hist.other": "Lainnya",
+    "hist.noData": "Belum ada data pada bulan ini.",
+    "hist.total": "Total",
   },
 
   en: {
@@ -392,6 +407,7 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.categories": "Categories",
     "nav.transactions": "Transactions",
     "nav.profile": "Profile",
+    "nav.calendar": "Calendar",
 
     // Common
     "common.appTitle": "Finora",
@@ -753,6 +769,20 @@ const translations: Record<Language, Record<string, string>> = {
     "hdr.errInvalid": "The file is not a valid image",
     "hdr.errUnsupported": "Your browser does not support image processing",
     "hdr.errGeneric": "Failed to process the photo",
+
+    // Calendar
+    "hist.title": "Monthly Calendar",
+    "hist.subtitle": "See income and expenses by date.",
+    "hist.income": "Income",
+    "hist.expense": "Expense",
+    "hist.net": "Net",
+    "hist.prev": "Previous month",
+    "hist.next": "Next month",
+    "hist.noTx": "No transactions on this date.",
+    "hist.byCategory": "Distribution by Category",
+    "hist.other": "Other",
+    "hist.noData": "No data for this month.",
+    "hist.total": "Total",
   },
 };
 

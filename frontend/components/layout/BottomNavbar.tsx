@@ -13,9 +13,9 @@ export default function BottomNavbar() {
     { label: t("nav.dashboard"), href: "/", icon: LayoutDashboard },
     { label: t("nav.accounts"), href: "/accounts", icon: Landmark },
     { label: t("nav.categories"), href: "/categories", icon: Tags },
+    { label: t("nav.tree"), href: "/tree", icon: TreePine },
     { label: t("nav.transactions"), href: "/transactions", icon: ReceiptText },
     { label: t("nav.calendar"), href: "/calendar", icon: CalendarDays },
-    { label: t("nav.tree"), href: "/tree", icon: TreePine },
     { label: t("nav.profile"), href: "/profile", icon: User },
   ];
 
@@ -41,8 +41,8 @@ export default function BottomNavbar() {
               aria-current={isActive ? "page" : undefined}
               title={item.label}
               className={`flex items-center justify-center w-10 h-10 rounded-full transition-all duration-300 select-none ${isActive
-                  ? "bg-emerald-700 text-white shadow-md shadow-emerald-500/30"
-                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60"
+                ? "bg-emerald-700 text-white shadow-md shadow-emerald-500/30"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60"
                 }`}
             >
               <Icon className="w-5 h-5 shrink-0" />

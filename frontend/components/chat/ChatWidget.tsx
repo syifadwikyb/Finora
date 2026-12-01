@@ -48,6 +48,16 @@ export default function ChatWidget() {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages, open]);
 
+    useEffect(() => {
+        const handler = (e: Event) => {
+            const text = (e as CustomEvent<string>).detail;
+            setOpen(true);
+            if (text) setInput(text);
+        };
+        window.addEventListener("finora:ask", handler);
+        return () => window.removeEventListener("finora:ask", handler);
+    }, []);
+
     if (!user) return null;
 
     const push = (msg: Omit<ChatMessage, "id">) =>

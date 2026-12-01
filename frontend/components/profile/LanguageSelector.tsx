@@ -8,7 +8,7 @@ export default function LanguageSelector() {
 
   const languages: { id: Language; label: string; flag: string }[] = [
     { id: "id", label: t("settings.langIndonesian"), flag: "🇮🇩" },
-    { id: "en", label: t("settings.langEnglish"), flag: "🇬🇧" },
+    { id: "en", label: t("settings.langEnglish"), flag: "🇺🇸" },
   ];
 
   return (
@@ -35,11 +35,10 @@ export default function LanguageSelector() {
               key={item.id}
               type="button"
               onClick={() => setLanguage(item.id)}
-              className={`flex items-center justify-center gap-2.5 p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
-                isSelected
+              className={`flex items-center justify-center gap-2.5 p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${isSelected
                   ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 shadow-xs ring-1 ring-emerald-500"
                   : "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              }`}
+                }`}
             >
               <span className="text-base">{item.flag}</span>
               {item.label}

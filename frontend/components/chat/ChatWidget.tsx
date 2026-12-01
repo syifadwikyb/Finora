@@ -53,6 +53,14 @@ export default function ChatWidget() {
     const push = (msg: Omit<ChatMessage, "id">) =>
         setMessages((prev) => [...prev, { ...msg, id: nextId.current++ }]);
 
+    const getChatName = () => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(`finora_profile_${user.uid}`) || "{}");
+            if (saved.username) return String(saved.username);
+        } catch { }
+        return user.displayName || (user.email ? user.email.split("@")[0] : "");
+    };
+
     const patch = (id: number, changes: Partial<ChatMessage>) =>
         setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...changes } : m)));
 
@@ -70,7 +78,7 @@ export default function ChatWidget() {
         setSending(true);
 
         try {
-            const res = await sendChat(text, history, language, appMode);
+            const res = await sendChat(text, history, language, appMode, getChatName());
             const { reply, actions } = res.data as { reply: string; actions: ChatAction[] };
             push({
                 role: "assistant",

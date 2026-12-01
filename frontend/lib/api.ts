@@ -451,14 +451,15 @@ export const sendChat = async (
   message: string,
   history: { role: "user" | "assistant"; text: string }[],
   language: "id" | "en" = "id",
-  appMode: "envelope" | "flexible" = "envelope"
+  appMode: "envelope" | "flexible" = "envelope",
+  username: string = ""
 ) => {
   const headers = await getAuthHeaders();
   const user_id = await getUserId();
   const res = await fetch(`${API_URL}/chat`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ message, history, user_id, language, app_mode: appMode }),
+    body: JSON.stringify({ message, history, user_id, language, app_mode: appMode, username }),
   });
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));

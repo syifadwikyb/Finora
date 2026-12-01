@@ -519,3 +519,25 @@ export const getMonthlyCalendar = async (year: number, month: number) => {
   }
   return res.json();
 };
+
+export interface TreeData {
+  scope: "month" | "year" | "all";
+  year: number | null;
+  month: number | null;
+  income: number;
+  expense: number;
+  net: number;
+  incomeCount: number;
+  expenseCount: number;
+}
+
+export const getTree = async (scope: "month" | "year" | "all", year: number, month: number) => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/tree?scope=${scope}&year=${year}&month=${month}`);
+  const res = await fetch(url, { headers, cache: "no-store" });
+  if (!res.ok) {
+    const errorData = await res.json().catch(() => ({}));
+    throw new Error(errorData.message || "Failed to fetch tree");
+  }
+  return res.json();
+};

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ReceiptText, Tags, User, Landmark, CalendarDays } from "lucide-react";
+import { LayoutDashboard, ReceiptText, Tags, User, Landmark, CalendarDays, TreePine } from "lucide-react";
 import { useSettings } from "@/lib/settingsContext";
 
 export default function Sidebar() {
@@ -14,6 +14,7 @@ export default function Sidebar() {
     { label: t("nav.categories"), href: "/categories", icon: Tags },
     { label: t("nav.transactions"), href: "/transactions", icon: ReceiptText },
     { label: t("nav.calendar"), href: "/calendar", icon: CalendarDays },
+    { label: t("nav.tree"), href: "/tree", icon: TreePine },
     { label: t("nav.profile"), href: "/profile", icon: User },
   ];
 

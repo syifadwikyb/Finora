@@ -10,7 +10,10 @@ const transactionRoutes = require("./Transactions/transactionRoute");
 const dashboardRoutes = require("./Dashboard/dashboardRoute");
 const accountRoutes = require("./Accounts/accountRoute");
 const allocationRoutes = require("./Allocations/allocationRoute");
+const transfeRoutes = require("./Transfer/transferRoute")
 const calendarRoutes = require("./Calendars/calendarRoute")
+const treeRoutes = require("./Tree/treeRoute")
+const chatRoutes = require("./Chat/chatRoute")
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -48,11 +51,12 @@ app.get("/health/database", async (req, res) => {
 app.use("/accounts", accountRoutes);
 app.use("/allocations", allocationRoutes);
 app.use("/categories", categoryRoutes);
-app.use("/transfers", require("./Transfer/transferRoute"));
+app.use("/transfers", transfeRoutes);
 app.use("/transactions", transactionRoutes);
-app.use("/chat", require("./Chat/chatRoute"));
+app.use("/chat", chatRoutes);
 app.use("/dashboard", dashboardRoutes);
-app.use("/calendar", require("./Calendars/calendarRoute"));
+app.use("/tree", treeRoutes);
+app.use("/calendar", calendarRoutes);
 
 // Always start the server on Render / Local
 app.listen(PORT, "0.0.0.0", () => {

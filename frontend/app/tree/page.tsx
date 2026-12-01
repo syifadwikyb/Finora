@@ -124,8 +124,8 @@ export default function TreePage() {
                             type="button"
                             onClick={() => setScope(s)}
                             className={`py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${scope === s
-                                    ? "bg-emerald-700 text-white shadow-xs"
-                                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                                ? "bg-emerald-700 text-white shadow-xs"
+                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                                 }`}
                         >
                             {t(`tree.scope_${s}`)}

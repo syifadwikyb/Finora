@@ -86,9 +86,9 @@ const translations: Record<Language, Record<string, string>> = {
     "settings.modeChanged": "Mode berhasil diperbarui!",
 
     // Language Setting
-    "settings.langTitle": "Bahasa / Language",
+    "settings.langTitle": "Bahasa",
     "settings.langDesc": "Pilih bahasa tampilan aplikasi Finora.",
-    "settings.langIndonesian": "Bahasa Indonesia",
+    "settings.langIndonesian": "Indonesia",
     "settings.langEnglish": "English",
 
     // Accounts
@@ -497,9 +497,9 @@ const translations: Record<Language, Record<string, string>> = {
     "settings.modeChanged": "Mode updated successfully!",
 
     // Language Setting
-    "settings.langTitle": "Language / Bahasa",
+    "settings.langTitle": "Language",
     "settings.langDesc": "Choose your preferred application language.",
-    "settings.langIndonesian": "Bahasa Indonesia",
+    "settings.langIndonesian": "Indonesia",
     "settings.langEnglish": "English",
 
     // Accounts

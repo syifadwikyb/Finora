@@ -1,6 +1,7 @@
 const { getAuth, isReady } = require("../config/firebaseAdmin");
 
 const ENFORCE = () => process.env.AUTH_ENFORCE === "true";
+console.log("[AUTH] AUTH_ENFORCE terbaca:", JSON.stringify(process.env.AUTH_ENFORCE));
 
 const deny = (res, status, message) => res.status(status).json({ success: false, message });
 

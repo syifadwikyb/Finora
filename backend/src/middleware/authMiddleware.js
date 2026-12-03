@@ -13,7 +13,7 @@ const authMiddleware = async (req, res, next) => {
     let uid = null;
     if (token && isReady()) {
         try {
-            uid = (await admin.auth().verifyIdToken(token)).uid;
+            uid = (await getAuth().verifyIdToken(token)).uid;
         } catch (err) {
             console.warn(`[AUTH] Token tidak valid (${req.method} ${req.originalUrl}): ${err.code || err.message}`);
         }

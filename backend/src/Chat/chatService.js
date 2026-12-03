@@ -14,6 +14,8 @@ const TIME_ZONE = process.env.APP_TIME_ZONE || "Asia/Jakarta";
 const MAX_MESSAGE_LENGTH = 500;
 const MAX_HISTORY = 10;
 const MAX_ACTIONS = 5;
+const ws = (w, u) =>
+    `COALESCE($${w}::uuid, (SELECT id FROM workspaces WHERE created_by = $${u} AND is_personal))`;
 
 // ---------- Kamus terjemahan (id & en) ----------
 const TEXT = {
@@ -283,22 +285,24 @@ const required = (value, label) => {
 };
 
 // ---------- Data pengguna (untuk konteks AI & pencarian nama) ----------
-const loadContext = async (userId) => {
+const loadContext = async (userId, workspaceId = null) => {
     const y = Number(today().slice(0, 4));
     const m = Number(today().slice(5, 7));
+    const p = [userId, workspaceId];
+    const W = ws(2, 1);
     const [cats, accs, stats, monthly, topCats, bigTx, recent, treeMonth, treeYear, treeAll] = await Promise.all([
         pool.query(
             `SELECT c.id, c.name, a.name AS account_name
        FROM categories c LEFT JOIN accounts a ON a.id = c.account_id
-       WHERE c.user_id = $1 ORDER BY a.name, c.name`,
-            [userId]
+       WHERE c.workspace_id = ${W} ORDER BY a.name, c.name`,
+            p
         ),
-        pool.query("SELECT id, name FROM accounts WHERE user_id = $1 ORDER BY name", [userId]),
+        pool.query(`SELECT id, name FROM accounts WHERE workspace_id = ${W} ORDER BY name`, p),
         pool.query(
             `SELECT COALESCE(AVG(amount), 0)::numeric AS avg_expense, COUNT(*)::int AS n
        FROM transactions
-       WHERE user_id = $1 AND type = 'expense' AND transaction_date >= CURRENT_DATE - INTERVAL '90 days'`,
-            [userId]
+       WHERE workspace_id = ${W} AND type = 'expense' AND transaction_date >= CURRENT_DATE - INTERVAL '90 days'`,
+            p
         ),
         pool.query(
             `SELECT
@@ -309,35 +313,35 @@ const loadContext = async (userId) => {
                COALESCE(SUM(amount) FILTER (WHERE type='income'  AND transaction_date >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month'
                                                                   AND transaction_date <  date_trunc('month', CURRENT_DATE)), 0)::numeric AS inc_last
              FROM transactions
-             WHERE user_id = $1 AND transaction_date >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month'`,
-            [userId]
+             WHERE workspace_id = ${W} AND transaction_date >= date_trunc('month', CURRENT_DATE) - INTERVAL '1 month'`,
+            p
         ),
         pool.query(
             `SELECT COALESCE(c.name, 'Tanpa kategori') AS name, SUM(t.amount)::numeric AS total, COUNT(*)::int AS n
              FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
-             WHERE t.user_id = $1 AND t.type = 'expense' AND t.transaction_date >= date_trunc('month', CURRENT_DATE)
+             WHERE t.workspace_id = ${W} AND t.type = 'expense' AND t.transaction_date >= date_trunc('month', CURRENT_DATE)
              GROUP BY c.name ORDER BY total DESC LIMIT 5`,
-            [userId]
+            p
         ),
         pool.query(
             `SELECT t.title, t.amount::numeric AS amount, COALESCE(c.name, '-') AS category,
                     to_char(t.transaction_date, 'YYYY-MM-DD') AS date
              FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
-             WHERE t.user_id = $1 AND t.type = 'expense' AND t.transaction_date >= CURRENT_DATE - INTERVAL '30 days'
+             WHERE t.workspace_id = ${W} AND t.type = 'expense' AND t.transaction_date >= CURRENT_DATE - INTERVAL '30 days'
              ORDER BY t.amount DESC LIMIT 5`,
-            [userId]
+            p
         ),
         pool.query(
             `SELECT t.type, t.title, t.amount::numeric AS amount, COALESCE(c.name, '-') AS category,
                     to_char(t.transaction_date, 'YYYY-MM-DD') AS date
              FROM transactions t LEFT JOIN categories c ON c.id = t.category_id
-             WHERE t.user_id = $1
+             WHERE t.workspace_id = ${W}
              ORDER BY t.transaction_date DESC, t.id DESC LIMIT 10`,
-            [userId]
+            p
         ),
-        treeService.getTree(userId, "month", y, m),
-        treeService.getTree(userId, "year", y, m),
-        treeService.getTree(userId, "all", y, m),
+        treeService.getTree(userId, "month", y, m, workspaceId),
+        treeService.getTree(userId, "year", y, m, workspaceId),
+        treeService.getTree(userId, "all", y, m, workspaceId),
     ]);
     return {
         categories: cats.rows,
@@ -351,12 +355,12 @@ const loadContext = async (userId) => {
     };
 };
 
-const resolveCategory = async (userId, name, accountName) => {
+const resolveCategory = async (userId, name, accountName, workspaceId = null) => {
     const { rows } = await pool.query(
         `SELECT c.id, c.name, a.name AS account_name
      FROM categories c LEFT JOIN accounts a ON a.id = c.account_id
-     WHERE c.user_id = $1 AND LOWER(c.name) = LOWER($2)`,
-        [userId, toText(name)]
+     WHERE c.workspace_id = ${ws(3, 1)} AND LOWER(c.name) = LOWER($2)`,
+        [userId, toText(name), workspaceId]
     );
 
     const matches = accountName
@@ -370,11 +374,11 @@ const resolveCategory = async (userId, name, accountName) => {
     return matches[0];
 };
 
-const resolveAccountId = async (userId, accountName) => {
+const resolveAccountId = async (userId, accountName, workspaceId = null) => {
     if (!accountName) return null;
     const { rows } = await pool.query(
-        "SELECT id FROM accounts WHERE user_id = $1 AND LOWER(name) = LOWER($2)",
-        [userId, toText(accountName)]
+        `SELECT id FROM accounts WHERE workspace_id = ${ws(3, 1)} AND LOWER(name) = LOWER($2)`,
+        [userId, toText(accountName), workspaceId]
     );
     if (rows.length === 0) throw fail(404, "accNotFound", { name: accountName });
     return rows[0].id;
@@ -504,7 +508,7 @@ const pickOne = (rows, noun, describe, hint, lang) => {
     return rows[0];
 };
 
-const findTransaction = async (userId, args, lang) => {
+const findTransaction = async (userId, args, lang, workspaceId = null) => {
     const title = toText(args.match_title);
     const amount = optionalAmount(args.match_amount);
     const date = optionalDate(args.match_date);
@@ -513,8 +517,8 @@ const findTransaction = async (userId, args, lang) => {
 
     if (!title && !amount && !date && !categoryName) throw fail(400, "txWhich");
 
-    const conditions = ["t.user_id = $1"];
-    const params = [userId];
+    const conditions = [`t.workspace_id = ${ws(2, 1)}`];
+    const params = [userId, workspaceId];
     const add = (sql, value) => {
         params.push(value);
         conditions.push(sql.replace("?", `$${params.length}`));
@@ -537,7 +541,7 @@ const findTransaction = async (userId, args, lang) => {
     return pickOne(rows, "transaction", describeTransaction, "hint.default", lang);
 };
 
-const findMove = async (userId, args, lang) => {
+const findMove = async (userId, args, lang, workspaceId = null) => {
     const fromName = toText(args.match_from_category_name);
     const toName = toText(args.match_to_category_name);
     const amount = optionalAmount(args.match_amount);
@@ -546,8 +550,8 @@ const findMove = async (userId, args, lang) => {
 
     if (!fromName && !toName && !amount && !date && !note) throw fail(400, "moveWhich");
 
-    const conditions = ["t.user_id = $1"];
-    const params = [userId];
+    const conditions = [`t.workspace_id = ${ws(2, 1)}`];
+    const params = [userId, workspaceId];
     const add = (sql, value) => {
         params.push(value);
         conditions.push(sql.replace("?", `$${params.length}`));
@@ -573,17 +577,18 @@ const findMove = async (userId, args, lang) => {
     return pickOne(rows, "move", describeMove, "hint.default", lang);
 };
 
-const findAccount = async (userId, args, lang) => {
+const findAccount = async (userId, args, lang, workspaceId = null) => {
     const name = required(toText(args.match_name), "lbl.accountName");
     const { rows } = await pool.query(
-        "SELECT id, name, type FROM accounts WHERE user_id = $1 AND LOWER(name) = LOWER($2) ORDER BY id LIMIT 6",
-        [userId, name]
+        `SELECT id, name, type FROM accounts
+         WHERE workspace_id = ${ws(3, 1)} AND LOWER(name) = LOWER($2) ORDER BY id LIMIT 6`,
+        [userId, name, workspaceId]
     );
     return pickOne(rows, "account", describeAccount, "hint.account", lang);
 };
 
 // Ubah panggilan fungsi dari AI (ciri-ciri) menjadi aksi konkret (ID pasti)
-const prepareLookupAction = async (userId, { name, args = {} }, lang) => {
+const prepareLookupAction = async (userId, { name, args = {} }, lang, workspaceId = null) => {
     const del = tx(lang, "del");
     const edit = tx(lang, "edit");
     switch (name) {
@@ -925,7 +930,7 @@ ${financeSummary}`;
 };
 
 // ---------- 1) Usulkan aksi (belum menyimpan apa pun) ----------
-const proposeActions = async (userId, message, history = [], language = "id", mode = "envelope", username = "") => {
+const proposeActions = async (userId, message, history = [], language = "id", mode = "envelope", username = "", workspaceId = null) => {
     const lang = normLang(language);
     const text = toText(message, MAX_MESSAGE_LENGTH + 1);
     if (!text) throw httpError(400, tx(lang, "empty"));
@@ -933,7 +938,7 @@ const proposeActions = async (userId, message, history = [], language = "id", mo
         throw httpError(400, tx(lang, "tooLong", { max: MAX_MESSAGE_LENGTH }));
     }
 
-    const context = await loadContext(userId);
+    const context = await loadContext(userId, workspaceId);
 
     const past = (Array.isArray(history) ? history.slice(-MAX_HISTORY) : [])
         .filter((h) => h && typeof h.text === "string" && h.text.trim())
@@ -983,7 +988,7 @@ const proposeActions = async (userId, message, history = [], language = "id", mo
                 continue;
             }
             const action = LOOKUP_ACTIONS.has(call.name)
-                ? await prepareLookupAction(userId, { name: call.name, args: call.args }, lang)
+                ? await prepareLookupAction(userId, { name: call.name, args: call.args }, lang, workspaceId)
                 : normalizeAction({ name: call.name, args: call.args });
             actions.push({ ...action, summary: summarize(action, lang) });
         } catch (err) {
@@ -999,74 +1004,81 @@ const proposeActions = async (userId, message, history = [], language = "id", mo
 };
 
 // ---------- 2) Jalankan aksi yang sudah dikonfirmasi ----------
-const executeOne = async (userId, { name, args }, mode = "envelope") => {
+const executeOne = async (userId, { name, args }, mode = "envelope", workspaceId = null) => {
     switch (name) {
         case "add_expense":
         case "add_income": {
             let category;
             let accountId;
             if (mode === "flexible") {
-                // Mode Bebas: kategori hanya label, akun dipilih lewat account_name
                 const { rows } = await pool.query(
-                    "SELECT id FROM categories WHERE user_id = $1 AND LOWER(name) = LOWER($2) ORDER BY id LIMIT 1",
-                    [userId, toText(args.category_name)]
+                    `SELECT id FROM categories
+                     WHERE workspace_id = ${ws(3, 1)} AND LOWER(name) = LOWER($2) ORDER BY id LIMIT 1`,
+                    [userId, toText(args.category_name), workspaceId]
                 );
                 if (rows.length === 0) throw fail(404, "catNotFound", { name: args.category_name });
                 category = rows[0];
-                accountId = await resolveAccountId(userId, args.account_name);
+                accountId = await resolveAccountId(userId, args.account_name, workspaceId);
                 if (!accountId) throw fail(400, "accountRequired");
             } else {
-                category = await resolveCategory(userId, args.category_name, args.account_name);
+                category = await resolveCategory(userId, args.category_name, args.account_name, workspaceId);
             }
-            await transactionService.createTransaction({
-                user_id: userId,
-                title: args.title,
-                amount: args.amount,
-                type: name === "add_income" ? "income" : "expense",
-                category_id: category.id,
-                account_id: accountId,
-                balance_mode: mode,
-                description: args.description,
-                transaction_date: args.date,
-            });
+            await transactionService.createTransaction(
+                {
+                    user_id: userId,
+                    title: args.title,
+                    amount: args.amount,
+                    type: name === "add_income" ? "income" : "expense",
+                    category_id: category.id,
+                    account_id: accountId,
+                    balance_mode: mode,
+                    description: args.description,
+                    transaction_date: args.date,
+                },
+                workspaceId
+            );
             return;
         }
         case "move_money": {
-            const from = await resolveCategory(userId, args.from_category_name, args.from_account_name);
-            const to = await resolveCategory(userId, args.to_category_name, args.to_account_name);
-            await transferService.createTransfer({
-                user_id: userId,
-                from_category_id: from.id,
-                to_category_id: to.id,
-                amount: args.amount,
-                note: args.note,
-                transfer_date: args.date,
-            });
+            const from = await resolveCategory(userId, args.from_category_name, args.from_account_name, workspaceId);
+            const to = await resolveCategory(userId, args.to_category_name, args.to_account_name, workspaceId);
+            await transferService.createTransfer(
+                {
+                    user_id: userId,
+                    from_category_id: from.id,
+                    to_category_id: to.id,
+                    amount: args.amount,
+                    note: args.note,
+                    transfer_date: args.date,
+                },
+                workspaceId
+            );
             return;
         }
         case "create_category": {
-            const accountId = await resolveAccountId(userId, args.account_name);
-            await categoryService.createCategory({ name: args.name, account_id: accountId, user_id: userId });
+            const accountId = await resolveAccountId(userId, args.account_name, workspaceId);
+            await categoryService.createCategory({ name: args.name, account_id: accountId, user_id: userId }, workspaceId);
             return;
         }
         case "create_account": {
             const { rows } = await pool.query(
-                "SELECT id FROM accounts WHERE user_id = $1 AND LOWER(name) = LOWER($2)",
-                [userId, toText(args.name)]
+                `SELECT id FROM accounts WHERE workspace_id = ${ws(3, 1)} AND LOWER(name) = LOWER($2)`,
+                [userId, toText(args.name), workspaceId]
             );
             if (rows.length > 0) throw fail(400, "accExists", { name: args.name });
 
-            await accountService.createAccount({ name: args.name, type: args.type, user_id: userId });
+            await accountService.createAccount({ name: args.name, type: args.type, user_id: userId }, workspaceId);
             return;
         }
         case "delete_transaction": {
-            await transactionService.deleteTransaction(args.id, userId);
+            await transactionService.deleteTransaction(args.id, userId, workspaceId);
             return;
         }
         case "update_transaction": {
             const { rows } = await pool.query(
-                "SELECT type, allocations FROM transactions WHERE id = $1 AND user_id = $2",
-                [args.id, userId]
+                `SELECT type, allocations FROM transactions
+                 WHERE id = $1 AND workspace_id = ${ws(3, 2)}`,
+                [args.id, userId, workspaceId]
             );
             if (rows.length === 0) throw fail(404, "txNotFound");
 
@@ -1083,56 +1095,64 @@ const executeOne = async (userId, { name, args }, mode = "envelope") => {
             if (c.date) payload.transaction_date = c.date;
             if (c.description !== undefined) payload.description = c.description;
             if (c.category_name) {
-                const category = await resolveCategory(userId, c.category_name, c.account_name);
+                const category = await resolveCategory(userId, c.category_name, c.account_name, workspaceId);
                 payload.category_id = category.id;
             }
-            await transactionService.updateTransaction(args.id, userId, payload);
+            await transactionService.updateTransaction(args.id, userId, payload, workspaceId);
             return;
         }
         case "delete_move": {
-            await transferService.deleteTransfer(args.id, userId);
+            await transferService.deleteTransfer(args.id, userId, workspaceId);
             return;
         }
         case "update_move": {
             const { rows } = await pool.query(
                 `SELECT from_category_id, to_category_id, amount, note,
                         to_char(transfer_date, 'YYYY-MM-DD') AS date
-                 FROM transfers WHERE id = $1 AND user_id = $2`,
-                [args.id, userId]
+                 FROM transfers WHERE id = $1 AND workspace_id = ${ws(3, 2)}`,
+                [args.id, userId, workspaceId]
             );
             if (rows.length === 0) throw fail(404, "moveNotFound");
             const current = rows[0];
 
             const c = args.changes;
             const from = c.from_category_name
-                ? await resolveCategory(userId, c.from_category_name, c.from_account_name)
+                ? await resolveCategory(userId, c.from_category_name, c.from_account_name, workspaceId)
                 : null;
-            const to = c.to_category_name ? await resolveCategory(userId, c.to_category_name, c.to_account_name) : null;
+            const to = c.to_category_name
+                ? await resolveCategory(userId, c.to_category_name, c.to_account_name, workspaceId)
+                : null;
 
-            await transferService.updateTransfer(args.id, userId, {
-                from_category_id: from ? from.id : current.from_category_id,
-                to_category_id: to ? to.id : current.to_category_id,
-                amount: c.amount !== undefined ? c.amount : Number(current.amount),
-                note: c.note !== undefined ? c.note : current.note,
-                transfer_date: c.date || current.date,
-            });
+            await transferService.updateTransfer(
+                args.id,
+                userId,
+                {
+                    from_category_id: from ? from.id : current.from_category_id,
+                    to_category_id: to ? to.id : current.to_category_id,
+                    amount: c.amount !== undefined ? c.amount : Number(current.amount),
+                    note: c.note !== undefined ? c.note : current.note,
+                    transfer_date: c.date || current.date,
+                },
+                workspaceId
+            );
             return;
         }
         case "update_category": {
             const c = args.changes;
             const data = {};
             if (c.name) data.name = c.name;
-            if (c.account_name) data.account_id = await resolveAccountId(userId, c.account_name);
-            await categoryService.updateCategory(args.id, userId, data);
+            if (c.account_name) data.account_id = await resolveAccountId(userId, c.account_name, workspaceId);
+            await categoryService.updateCategory(args.id, userId, data, workspaceId);
             return;
         }
         case "delete_category": {
             const { rows } = await pool.query(
                 `SELECT c.name, c.current_balance::numeric AS balance,
                         (SELECT COUNT(*) FROM transfers t
-                         WHERE t.user_id = $2 AND (t.from_category_id = c.id OR t.to_category_id = c.id))::int AS moves
-                 FROM categories c WHERE c.id = $1 AND c.user_id = $2`,
-                [args.id, userId]
+                         WHERE t.workspace_id = c.workspace_id
+                           AND (t.from_category_id = c.id OR t.to_category_id = c.id))::int AS moves
+                 FROM categories c WHERE c.id = $1 AND c.workspace_id = ${ws(3, 2)}`,
+                [args.id, userId, workspaceId]
             );
             if (rows.length === 0) throw fail(404, "catNotFound2");
             if (Number(rows[0].balance) > 0) {
@@ -1141,21 +1161,21 @@ const executeOne = async (userId, { name, args }, mode = "envelope") => {
             if (rows[0].moves > 0) {
                 throw fail(400, "catUsedMoves", { name: rows[0].name, n: rows[0].moves });
             }
-            await categoryService.deleteCategory(args.id, userId);
+            await categoryService.deleteCategory(args.id, userId, workspaceId);
             return;
         }
         case "update_account": {
             const c = args.changes;
-            await accountService.updateAccount(args.id, userId, { name: c.name, type: c.type });
+            await accountService.updateAccount(args.id, userId, { name: c.name, type: c.type }, workspaceId);
             return;
         }
         case "delete_account": {
             const { rows } = await pool.query(
                 `SELECT a.name,
-                        (SELECT COUNT(*) FROM categories c WHERE c.account_id = a.id AND c.user_id = $2)::int AS categories,
-                        (SELECT COUNT(*) FROM transactions t WHERE t.account_id = a.id AND t.user_id = $2)::int AS transactions
-                 FROM accounts a WHERE a.id = $1 AND a.user_id = $2`,
-                [args.id, userId]
+                        (SELECT COUNT(*) FROM categories c WHERE c.account_id = a.id AND c.workspace_id = a.workspace_id)::int AS categories,
+                        (SELECT COUNT(*) FROM transactions t WHERE t.account_id = a.id AND t.workspace_id = a.workspace_id)::int AS transactions
+                 FROM accounts a WHERE a.id = $1 AND a.workspace_id = ${ws(3, 2)}`,
+                [args.id, userId, workspaceId]
             );
             if (rows.length === 0) throw fail(404, "accNotFound2");
             if (rows[0].categories > 0) {
@@ -1164,13 +1184,13 @@ const executeOne = async (userId, { name, args }, mode = "envelope") => {
             if (rows[0].transactions > 0) {
                 throw fail(400, "accUsedTx", { name: rows[0].name, n: rows[0].transactions });
             }
-            await accountService.deleteAccount(args.id, userId);
+            await accountService.deleteAccount(args.id, userId, workspaceId);
             return;
         }
     }
 };
 
-const executeActions = async (userId, rawActions, language = "id", mode = "envelope") => {
+const executeActions = async (userId, rawActions, language = "id", mode = "envelope", workspaceId = null) => {
     const lang = normLang(language);
     if (!Array.isArray(rawActions) || rawActions.length === 0) {
         throw httpError(400, tx(lang, "noActions"));
@@ -1187,7 +1207,7 @@ const executeActions = async (userId, rawActions, language = "id", mode = "envel
         let action = null;
         try {
             action = normalizeAction(raw);
-            await executeOne(userId, action, mode);
+            await executeOne(userId, action, mode, workspaceId);
             results.push({ ok: true, text: summarize(action, lang) });
         } catch (err) {
             results.push({ ok: false, text: `${action ? summarize(action, lang) : raw?.name}: ${localize(err, lang)}` });

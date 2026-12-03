@@ -11,7 +11,7 @@ const getMonthlyCalendar = async (req, res) => {
         const year = req.query.year || now.getFullYear();
         const month = req.query.month || now.getMonth() + 1;
 
-        const data = await calendarService.getMonthlyCalendar(userId, year, month);
+        const data = await calendarService.getMonthlyCalendar(userId, year, month, req.workspace?.id);
         res.status(200).json({
             success: true,
             message: "Calendar fetched successfully",

@@ -6,15 +6,15 @@ const httpError = (statusCode, message) => {
     return e;
 };
 
-const getMonthlyCalendar = async (userId, yearRaw, monthRaw) => {
+const getMonthlyCalendar = async (userId, yearRaw, monthRaw, workspaceId = null) => {
     const year = Number(yearRaw);
     const month = Number(monthRaw);
     if (!Number.isInteger(year) || year < 2000 || year > 2100) throw httpError(400, "Invalid year");
     if (!Number.isInteger(month) || month < 1 || month > 12) throw httpError(400, "Invalid month");
 
     const [rows, catRows] = await Promise.all([
-        calendarRepository.getDailyTotals(userId, year, month),
-        calendarRepository.getCategoryTotals(userId, year, month),
+        calendarRepository.getDailyTotals(userId, year, month, workspaceId),
+        calendarRepository.getCategoryTotals(userId, year, month, workspaceId),
     ]);
 
     const days = rows.map((r) => ({

@@ -16,6 +16,7 @@ const transfeRoutes = require("./Transfer/transferRoute")
 const calendarRoutes = require("./Calendars/calendarRoute")
 const treeRoutes = require("./Tree/treeRoute")
 const chatRoutes = require("./Chat/chatRoute")
+const workspaceRoutes = require("./Workspaces/workspaceRoute")
 const authMiddleware = require("./middleware/authMiddleware");
 
 const app = express();
@@ -65,6 +66,7 @@ app.use("/chat", chatRoutes);
 app.use("/dashboard", dashboardRoutes);
 app.use("/tree", treeRoutes);
 app.use("/calendar", calendarRoutes);
+app.use("/workspaces", workspaceRoutes);
 
 // Always start the server on Render / Local
 app.listen(PORT, "0.0.0.0", () => {

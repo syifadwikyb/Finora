@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ReceiptText, Tags, User, Landmark, CalendarDays, TreePine } from "lucide-react";
+import { LayoutDashboard, ReceiptText, Tags, User, Landmark, CalendarDays, TreePine, Users } from "lucide-react";
 import { useSettings } from "@/lib/settingsContext";
 
 export default function Sidebar() {
@@ -11,6 +11,7 @@ export default function Sidebar() {
   const navItems = [
     { label: t("nav.dashboard"), href: "/", icon: LayoutDashboard },
     { label: t("nav.accounts"), href: "/accounts", icon: Landmark },
+    { label: "Dompet Bersama", href: "/shared-wallets", icon: Users },
     { label: t("nav.categories"), href: "/categories", icon: Tags },
     { label: t("nav.tree"), href: "/tree", icon: TreePine },
     { label: t("nav.transactions"), href: "/transactions", icon: ReceiptText },

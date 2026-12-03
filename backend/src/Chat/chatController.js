@@ -14,7 +14,7 @@ const chat = async (req, res) => {
         const userId = req.body.user_id;
         if (!userId) return res.status(400).json({ success: false, message: "User ID is required" });
 
-        const data = await chatService.proposeActions(userId, req.body.message, req.body.history, getLanguage(req), getMode(req), getUsername(req));
+        const data = await chatService.proposeActions(userId, req.body.message, req.body.history, getLanguage(req), getMode(req), getUsername(req), req.workspace?.id);
         res.status(200).json({ success: true, data });
     } catch (error) {
         sendError(res, error, "Failed to process chat");
@@ -26,7 +26,7 @@ const execute = async (req, res) => {
         const userId = req.body.user_id;
         if (!userId) return res.status(400).json({ success: false, message: "User ID is required" });
 
-        const results = await chatService.executeActions(userId, req.body.actions, getLanguage(req), getMode(req));
+        const results = await chatService.executeActions(userId, req.body.actions, getLanguage(req), getMode(req), req.workspace?.id);
         res.status(200).json({ success: true, data: { results } });
     } catch (error) {
         sendError(res, error, "Failed to execute actions");

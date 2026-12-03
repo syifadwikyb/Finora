@@ -16,6 +16,7 @@ const transfeRoutes = require("./Transfer/transferRoute")
 const calendarRoutes = require("./Calendars/calendarRoute")
 const treeRoutes = require("./Tree/treeRoute")
 const chatRoutes = require("./Chat/chatRoute")
+const authMiddleware = require("./Middleware/authMiddleware");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -51,6 +52,8 @@ app.get("/health/database", async (req, res) => {
     });
   }
 });
+
+app.use(authMiddleware);
 
 // Routes
 app.use("/accounts", accountRoutes);

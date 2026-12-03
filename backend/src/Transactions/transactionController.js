@@ -80,7 +80,8 @@ const updateTransaction = async (req, res) => {
       return res.status(400).json({ success: false, message: "User ID is required" });
     }
 
-    const transaction = await transactionService.updateTransaction(id, userId, req.body);
+    const lang = req.headers["x-lang"] || req.query.lang || "id";
+    const transaction = await transactionService.updateTransaction(id, userId, req.body, lang);
     if (!transaction) {
       return res.status(404).json({ success: false, message: "Transaction not found or unauthorized" });
     }
@@ -111,7 +112,8 @@ const deleteTransaction = async (req, res) => {
       return res.status(400).json({ success: false, message: "User ID is required" });
     }
 
-    const deleted = await transactionService.deleteTransaction(id, userId);
+    const lang = req.headers["x-lang"] || req.query.lang || "id";
+    const deleted = await transactionService.deleteTransaction(id, userId, lang);
     if (!deleted) {
       return res.status(404).json({ success: false, message: "Transaction not found or unauthorized" });
     }

@@ -65,7 +65,7 @@ const summarizeAllocations = (totalAmount, allocations) => {
   };
 };
 
-const decreaseBalance = async (client, categoryId, userId, amount, context) => {
+const decreaseBalance = async (client, categoryId, userId, amount, context, lang = "id") => {
   if (!categoryId || amount <= 0) return;
 
   const updatedCategory = await categoryRepository.decreaseCategoryBalance(categoryId, amount, client);
@@ -73,14 +73,21 @@ const decreaseBalance = async (client, categoryId, userId, amount, context) => {
 
   const category = await categoryRepository.findCategoryById(categoryId, userId, client);
   if (!category) {
-    throw createHttpError(404, "Category not found");
+    throw createHttpError(404, lang === "id" ? "Kategori tidak ditemukan." : "Category not found.");
   }
 
-  throw createHttpError(
-    400,
-    `Insufficient balance in "${category.name}" for ${context}. ` +
-    `Available: ${formatRupiah(category.current_balance)}, required: ${formatRupiah(amount)}.`
-  );
+  const isReverse = context === "deleting" || context === "updating";
+  if (lang === "id") {
+    const msg = isReverse
+      ? `Pemasukan ini tidak bisa ${context === "deleting" ? "dihapus" : "diubah"} karena sebagian dananya di "${category.name}" sudah terpakai. Hapus atau sesuaikan pengeluaran/transfer terkait terlebih dahulu. (Tersedia: ${formatRupiah(category.current_balance)}, dibutuhkan: ${formatRupiah(amount)}).`
+      : `Saldo di "${category.name}" tidak mencukupi. Tersedia: ${formatRupiah(category.current_balance)}, dibutuhkan: ${formatRupiah(amount)}.`;
+    throw createHttpError(400, msg);
+  }
+
+  const msgEn = isReverse
+    ? `Cannot ${context === "deleting" ? "delete" : "update"} this income because part of the funds in "${category.name}" have already been used. Please delete or adjust related expenses/transfers first. (Available: ${formatRupiah(category.current_balance)}, required: ${formatRupiah(amount)}).`
+    : `Insufficient balance in "${category.name}". Available: ${formatRupiah(category.current_balance)}, required: ${formatRupiah(amount)}.`;
+  throw createHttpError(400, msgEn);
 };
 
 const applyTransactionEffect = async (client, { type, amount, categoryId, accountId, allocations, mode }, userId) => {
@@ -127,7 +134,7 @@ const applyTransactionEffect = async (client, { type, amount, categoryId, accoun
   }
 };
 
-const reverseTransactionEffect = async (client, transaction, userId, action) => {
+const reverseTransactionEffect = async (client, transaction, userId, action, lang = "id") => {
   const amount = Number(transaction.amount);
   const categoryId = transaction.category_id;
   const accountId = transaction.account_id;
@@ -148,12 +155,12 @@ const reverseTransactionEffect = async (client, transaction, userId, action) => 
     const context = `${action} (the funds have already been used)`;
 
     for (const allocation of validAllocations) {
-      await decreaseBalance(client, allocation.category_id, userId, allocation.amount, context);
+      await decreaseBalance(client, allocation.category_id, userId, allocation.amount, action, lang);
     }
 
     if (remainingAmount > 0) {
       if (isCategoryAccountBound && categoryId) {
-        await decreaseBalance(client, categoryId, userId, remainingAmount, context);
+        await decreaseBalance(client, categoryId, userId, remainingAmount, action, lang);
       } else if (accountId) {
         await accountRepository.updateAccountBalance(accountId, -remainingAmount, client);
       }
@@ -251,7 +258,7 @@ const createTransaction = async (payload) => {
   });
 };
 
-const updateTransaction = async (transactionId, userId, payload) => {
+const updateTransaction = async (transactionId, userId, payload, lang = "id") => {
   assertValidTransactionId(transactionId);
 
   const existingTransaction = await transactionRepository.findTransactionById(transactionId, userId);
@@ -319,7 +326,7 @@ const updateTransaction = async (transactionId, userId, payload) => {
 
   return runInTransaction(async (client) => {
     // 1. Batalkan efek saldo transaksi lama
-    await reverseTransactionEffect(client, existingTransaction, userId, "updating this income");
+    await reverseTransactionEffect(client, existingTransaction, userId, "updating", lang);
 
     // 2. Simpan perubahan transaksi
     const updatedTransaction = await transactionRepository.updateTransaction(
@@ -340,16 +347,16 @@ const updateTransaction = async (transactionId, userId, payload) => {
   });
 };
 
-const deleteTransaction = async (transactionId, userId) => {
+const deleteTransaction = async (transactionId, userId, lang = "id") => {
   assertValidTransactionId(transactionId);
 
   const existingTransaction = await transactionRepository.findTransactionById(transactionId, userId);
   if (!existingTransaction) {
-    throw createHttpError(404, "Transaction not found");
+    throw createHttpError(404, lang === "id" ? "Transaksi tidak ditemukan." : "Transaction not found.");
   }
 
   return runInTransaction(async (client) => {
-    await reverseTransactionEffect(client, existingTransaction, userId, "deleting this income");
+    await reverseTransactionEffect(client, existingTransaction, userId, "deleting", lang);
 
     return transactionRepository.deleteTransaction(transactionId, userId, client);
   });

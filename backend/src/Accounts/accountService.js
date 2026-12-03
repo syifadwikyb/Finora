@@ -1,16 +1,16 @@
 const accountRepository = require("./accountRepository");
 
-const getAllAccounts = async (userId) => {
-  return await accountRepository.findAllAccounts(userId);
+const getAllAccounts = async (userId, workspaceId) => {
+  return await accountRepository.findAllAccounts(userId, workspaceId);
 };
 
-const getAccountById = async (id, userId) => {
+const getAccountById = async (id, userId, workspaceId) => {
   if (!id || isNaN(id)) {
     const error = new Error("Invalid account ID");
     error.statusCode = 400;
     throw error;
   }
-  const account = await accountRepository.findAccountById(id, userId);
+  const account = await accountRepository.findAccountById(id, userId, workspaceId);
   if (!account) {
     const error = new Error("Account not found");
     error.statusCode = 404;
@@ -19,7 +19,7 @@ const getAccountById = async (id, userId) => {
   return account;
 };
 
-const createAccount = async (data) => {
+const createAccount = async (data, workspaceId) => {
   if (!data.user_id) {
     const error = new Error("User ID is required");
     error.statusCode = 400;
@@ -44,19 +44,20 @@ const createAccount = async (data) => {
     type: data.type ? data.type.trim() : "bank",
     account_number: data.account_number ? String(data.account_number).trim() : null,
     current_balance: initialBalance,
+    workspace_id: workspaceId, // hanya dari server, bukan dari body
   };
 
   return await accountRepository.createAccount(accountData);
 };
 
-const updateAccount = async (id, userId, data) => {
+const updateAccount = async (id, userId, data, workspaceId) => {
   if (!id || isNaN(id)) {
     const error = new Error("Invalid account ID");
     error.statusCode = 400;
     throw error;
   }
 
-  const existing = await accountRepository.findAccountById(id, userId);
+  const existing = await accountRepository.findAccountById(id, userId, workspaceId);
   if (!existing) {
     const error = new Error("Account not found");
     error.statusCode = 404;
@@ -75,24 +76,24 @@ const updateAccount = async (id, userId, data) => {
     account_number: data.account_number !== undefined ? (data.account_number ? String(data.account_number).trim() : null) : undefined,
   };
 
-  return await accountRepository.updateAccount(id, userId, accountData);
+  return await accountRepository.updateAccount(id, userId, accountData, workspaceId);
 };
 
-const deleteAccount = async (id, userId) => {
+const deleteAccount = async (id, userId, workspaceId) => {
   if (!id || isNaN(id)) {
     const error = new Error("Invalid account ID");
     error.statusCode = 400;
     throw error;
   }
 
-  const existing = await accountRepository.findAccountById(id, userId);
+  const existing = await accountRepository.findAccountById(id, userId, workspaceId);
   if (!existing) {
     const error = new Error("Account not found");
     error.statusCode = 404;
     throw error;
   }
 
-  return await accountRepository.deleteAccount(id, userId);
+  return await accountRepository.deleteAccount(id, userId, workspaceId);
 };
 
 module.exports = {

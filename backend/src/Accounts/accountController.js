@@ -7,7 +7,7 @@ const getAccounts = async (req, res) => {
       return res.status(400).json({ success: false, message: "User ID is required" });
     }
 
-    const accounts = await accountService.getAllAccounts(userId);
+    const accounts = await accountService.getAllAccounts(userId, req.workspace?.id);
     res.status(200).json({
       success: true,
       message: "Accounts fetched successfully",
@@ -30,7 +30,7 @@ const getAccount = async (req, res) => {
       return res.status(400).json({ success: false, message: "User ID is required" });
     }
 
-    const account = await accountService.getAccountById(id, userId);
+    const account = await accountService.getAccountById(id, userId, req.workspace?.id);
     res.status(200).json({
       success: true,
       message: "Account fetched successfully",
@@ -47,7 +47,7 @@ const getAccount = async (req, res) => {
 
 const createAccount = async (req, res) => {
   try {
-    const newAccount = await accountService.createAccount(req.body);
+    const newAccount = await accountService.createAccount(req.body, req.workspace?.id);
     res.status(201).json({
       success: true,
       message: "Account created successfully",
@@ -70,7 +70,7 @@ const updateAccount = async (req, res) => {
       return res.status(400).json({ success: false, message: "User ID is required" });
     }
 
-    const updatedAccount = await accountService.updateAccount(id, userId, req.body);
+    const updatedAccount = await accountService.updateAccount(id, userId, req.body, req.workspace?.id);
     res.status(200).json({
       success: true,
       message: "Account updated successfully",
@@ -93,7 +93,7 @@ const deleteAccount = async (req, res) => {
       return res.status(400).json({ success: false, message: "User ID is required" });
     }
 
-    const deletedAccount = await accountService.deleteAccount(id, userId);
+    const deletedAccount = await accountService.deleteAccount(id, userId, req.workspace?.id);
     res.status(200).json({
       success: true,
       message: "Account deleted successfully",

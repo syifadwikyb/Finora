@@ -1,0 +1,256 @@
+diff --git a/backend/src/Accounts/accountController.js b/backend/src/Accounts/accountController.js
+index badcd3a..dfdece5 100644
+--- a/backend/src/Accounts/accountController.js
++++ b/backend/src/Accounts/accountController.js
+@@ -7,7 +7,7 @@ const getAccounts = async (req, res) => {
+       return res.status(400).json({ success: false, message: "User ID is required" });
+     }
+ 
+-    const accounts = await accountService.getAllAccounts(userId);
++    const accounts = await accountService.getAllAccounts(userId, req.workspace?.id);
+     res.status(200).json({
+       success: true,
+       message: "Accounts fetched successfully",
+@@ -30,7 +30,7 @@ const getAccount = async (req, res) => {
+       return res.status(400).json({ success: false, message: "User ID is required" });
+     }
+ 
+-    const account = await accountService.getAccountById(id, userId);
++    const account = await accountService.getAccountById(id, userId, req.workspace?.id);
+     res.status(200).json({
+       success: true,
+       message: "Account fetched successfully",
+@@ -47,7 +47,7 @@ const getAccount = async (req, res) => {
+ 
+ const createAccount = async (req, res) => {
+   try {
+-    const newAccount = await accountService.createAccount(req.body);
++    const newAccount = await accountService.createAccount(req.body, req.workspace?.id);
+     res.status(201).json({
+       success: true,
+       message: "Account created successfully",
+@@ -70,7 +70,7 @@ const updateAccount = async (req, res) => {
+       return res.status(400).json({ success: false, message: "User ID is required" });
+     }
+ 
+-    const updatedAccount = await accountService.updateAccount(id, userId, req.body);
++    const updatedAccount = await accountService.updateAccount(id, userId, req.body, req.workspace?.id);
+     res.status(200).json({
+       success: true,
+       message: "Account updated successfully",
+@@ -93,7 +93,7 @@ const deleteAccount = async (req, res) => {
+       return res.status(400).json({ success: false, message: "User ID is required" });
+     }
+ 
+-    const deletedAccount = await accountService.deleteAccount(id, userId);
++    const deletedAccount = await accountService.deleteAccount(id, userId, req.workspace?.id);
+     res.status(200).json({
+       success: true,
+       message: "Account deleted successfully",
+diff --git a/backend/src/Accounts/accountRepository.js b/backend/src/Accounts/accountRepository.js
+index f2c5a3b..3eb674d 100644
+--- a/backend/src/Accounts/accountRepository.js
++++ b/backend/src/Accounts/accountRepository.js
+@@ -1,6 +1,6 @@
+ const pool = require("../config/db");
+ 
+-const findAllAccounts = async (userId) => {
++const findAllAccounts = async (userId, workspaceId = null) => {
+   const query = `
+     SELECT 
+       a.id,
+@@ -22,14 +22,14 @@ const findAllAccounts = async (userId) => {
+         '[]'::json
+       ) as categories
+     FROM accounts a
+-    WHERE a.user_id = $1
++    WHERE a.workspace_id = COALESCE($2::uuid, (SELECT id FROM workspaces WHERE created_by = $1 AND is_personal))
+     ORDER BY a.id ASC
+   `;
+-  const { rows } = await pool.query(query, [userId]);
++  const { rows } = await pool.query(query, [userId, workspaceId]);
+   return rows;
+ };
+ 
+-const findAccountById = async (id, userId) => {
++const findAccountById = async (id, userId, workspaceId = null) => {
+   const query = `
+     SELECT 
+       a.id,
+@@ -51,16 +51,16 @@ const findAccountById = async (id, userId) => {
+         '[]'::json
+       ) as categories
+     FROM accounts a
+-    WHERE a.id = $1 AND a.user_id = $2
++    WHERE a.id = $1 AND a.workspace_id = COALESCE($3::uuid, (SELECT id FROM workspaces WHERE created_by = $2 AND is_personal))
+   `;
+-  const { rows } = await pool.query(query, [id, userId]);
++  const { rows } = await pool.query(query, [id, userId, workspaceId]);
+   return rows[0] || null;
+ };
+ 
+ const createAccount = async (accountData) => {
+   const query = `
+-    INSERT INTO accounts (user_id, name, type, account_number, current_balance)
+-    VALUES ($1, $2, $3, $4, $5)
++    INSERT INTO accounts (user_id, name, type, account_number, current_balance, workspace_id)
++    VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING *
+   `;
+   const values = [
+@@ -69,19 +69,20 @@ const createAccount = async (accountData) => {
+     accountData.type || "bank",
+     accountData.account_number || null,
+     accountData.current_balance || 0,
++    accountData.workspace_id || null, // null: diisi trigger
+   ];
+   const { rows } = await pool.query(query, values);
+   return rows[0];
+ };
+ 
+-const updateAccount = async (id, userId, accountData) => {
++const updateAccount = async (id, userId, accountData, workspaceId = null) => {
+   const query = `
+     UPDATE accounts
+     SET name = COALESCE($1, name),
+         type = COALESCE($2, type),
+         account_number = COALESCE($3, account_number),
+         updated_at = NOW()
+-    WHERE id = $4 AND user_id = $5
++    WHERE id = $4 AND workspace_id = COALESCE($6::uuid, (SELECT id FROM workspaces WHERE created_by = $5 AND is_personal))
+     RETURNING *
+   `;
+   const values = [
+@@ -90,6 +91,7 @@ const updateAccount = async (id, userId, accountData) => {
+     accountData.account_number,
+     id,
+     userId,
++    workspaceId,
+   ];
+   const { rows } = await pool.query(query, values);
+   return rows[0] || null;
+@@ -107,9 +109,9 @@ const updateAccountBalance = async (id, amountDelta, client = pool) => {
+   return rows[0] || null;
+ };
+ 
+-const deleteAccount = async (id, userId) => {
+-  const query = "DELETE FROM accounts WHERE id = $1 AND user_id = $2 RETURNING *";
+-  const { rows } = await pool.query(query, [id, userId]);
++const deleteAccount = async (id, userId, workspaceId = null) => {
++  const query = "DELETE FROM accounts WHERE id = $1 AND workspace_id = COALESCE($3::uuid, (SELECT id FROM workspaces WHERE created_by = $2 AND is_personal)) RETURNING *";
++  const { rows } = await pool.query(query, [id, userId, workspaceId]);
+   return rows[0] || null;
+ };
+ 
+diff --git a/backend/src/Accounts/accountRoute.js b/backend/src/Accounts/accountRoute.js
+index 2597ad8..8a79ccf 100644
+--- a/backend/src/Accounts/accountRoute.js
++++ b/backend/src/Accounts/accountRoute.js
+@@ -1,6 +1,9 @@
+ const express = require("express");
+ const router = express.Router();
+ const accountController = require("./accountController");
++const workspaceMiddleware = require("../middleware/workspaceMiddleware");
++
++router.use(workspaceMiddleware);
+ 
+ router.get("/", accountController.getAccounts);
+ router.get("/:id", accountController.getAccount);
+diff --git a/backend/src/Accounts/accountService.js b/backend/src/Accounts/accountService.js
+index 60263ad..25c19e0 100644
+--- a/backend/src/Accounts/accountService.js
++++ b/backend/src/Accounts/accountService.js
+@@ -1,16 +1,16 @@
+ const accountRepository = require("./accountRepository");
+ 
+-const getAllAccounts = async (userId) => {
+-  return await accountRepository.findAllAccounts(userId);
++const getAllAccounts = async (userId, workspaceId) => {
++  return await accountRepository.findAllAccounts(userId, workspaceId);
+ };
+ 
+-const getAccountById = async (id, userId) => {
++const getAccountById = async (id, userId, workspaceId) => {
+   if (!id || isNaN(id)) {
+     const error = new Error("Invalid account ID");
+     error.statusCode = 400;
+     throw error;
+   }
+-  const account = await accountRepository.findAccountById(id, userId);
++  const account = await accountRepository.findAccountById(id, userId, workspaceId);
+   if (!account) {
+     const error = new Error("Account not found");
+     error.statusCode = 404;
+@@ -19,7 +19,7 @@ const getAccountById = async (id, userId) => {
+   return account;
+ };
+ 
+-const createAccount = async (data) => {
++const createAccount = async (data, workspaceId) => {
+   if (!data.user_id) {
+     const error = new Error("User ID is required");
+     error.statusCode = 400;
+@@ -44,19 +44,20 @@ const createAccount = async (data) => {
+     type: data.type ? data.type.trim() : "bank",
+     account_number: data.account_number ? String(data.account_number).trim() : null,
+     current_balance: initialBalance,
++    workspace_id: workspaceId, // hanya dari server, bukan dari body
+   };
+ 
+   return await accountRepository.createAccount(accountData);
+ };
+ 
+-const updateAccount = async (id, userId, data) => {
++const updateAccount = async (id, userId, data, workspaceId) => {
+   if (!id || isNaN(id)) {
+     const error = new Error("Invalid account ID");
+     error.statusCode = 400;
+     throw error;
+   }
+ 
+-  const existing = await accountRepository.findAccountById(id, userId);
++  const existing = await accountRepository.findAccountById(id, userId, workspaceId);
+   if (!existing) {
+     const error = new Error("Account not found");
+     error.statusCode = 404;
+@@ -75,24 +76,24 @@ const updateAccount = async (id, userId, data) => {
+     account_number: data.account_number !== undefined ? (data.account_number ? String(data.account_number).trim() : null) : undefined,
+   };
+ 
+-  return await accountRepository.updateAccount(id, userId, accountData);
++  return await accountRepository.updateAccount(id, userId, accountData, workspaceId);
+ };
+ 
+-const deleteAccount = async (id, userId) => {
++const deleteAccount = async (id, userId, workspaceId) => {
+   if (!id || isNaN(id)) {
+     const error = new Error("Invalid account ID");
+     error.statusCode = 400;
+     throw error;
+   }
+ 
+-  const existing = await accountRepository.findAccountById(id, userId);
++  const existing = await accountRepository.findAccountById(id, userId, workspaceId);
+   if (!existing) {
+     const error = new Error("Account not found");
+     error.statusCode = 404;
+     throw error;
+   }
+ 
+-  return await accountRepository.deleteAccount(id, userId);
++  return await accountRepository.deleteAccount(id, userId, workspaceId);
+ };
+ 
+ module.exports = {
+diff --git a/backend/src/middleware/authMiddleware.js b/backend/src/middleware/authMiddleware.js
+index 640e047..849b9ca 100644
+--- a/backend/src/middleware/authMiddleware.js
++++ b/backend/src/middleware/authMiddleware.js
+@@ -1,7 +1,6 @@
+ const { getAuth, isReady } = require("../config/firebaseAdmin");
+ 
+ const ENFORCE = () => process.env.AUTH_ENFORCE === "true";
+-console.log("[AUTH] AUTH_ENFORCE terbaca:", JSON.stringify(process.env.AUTH_ENFORCE));
+ 
+ const deny = (res, status, message) => res.status(status).json({ success: false, message });
+ 

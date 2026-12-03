@@ -1,4 +1,4 @@
-const { admin, isReady } = require("../config/firebaseAdmin");
+const { getAuth, isReady } = require("../config/firebaseAdmin");
 
 const ENFORCE = () => process.env.AUTH_ENFORCE === "true";
 

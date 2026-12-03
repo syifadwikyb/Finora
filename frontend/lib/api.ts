@@ -118,9 +118,11 @@ const getAuthHeaders = async (): Promise<HeadersInit> => {
   }
 
   const token = await user.getIdToken();
+  const lang = typeof window !== "undefined" ? localStorage.getItem("finora_language") || "id" : "id";
   return {
     "Content-Type": "application/json",
     Authorization: `Bearer ${token}`,
+    "x-lang": lang,
   };
 };
 

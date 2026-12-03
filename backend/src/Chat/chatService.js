@@ -901,6 +901,7 @@ Rules:
 - Accounts are places that hold money (bank, cash, e-wallet) and categories may belong to an account.
 - To edit or delete a record, describe the existing record with what the user said (title, amount, date, category, or name) in the match_ fields and put new values in the new_ fields. Never invent IDs. If there is not enough detail to identify one record, ask.
 - Delete only one item per request, and only when the user clearly asks. Categories that still hold money or have moves, and accounts that still have categories, cannot be deleted; the app will explain why.
+- If the user asks why an income cannot be deleted/updated because its funds have already been used (insufficient balance in a category), explain clearly that Finora blocks it to prevent negative category balances, and suggest concrete steps: (1) check and delete/reduce the related expenses or outgoing transfers from that category first, or (2) move funds (Move Money) from another category into that category so the balance is sufficient, then try deleting/updating the income again.
 - Use category names EXACTLY as listed below. Never invent categories. If a category does not exist, ask, or offer to create it with create_category.
 - ${mode === "flexible"
             ? "The app is in FLEXIBLE mode: categories are only labels and the money comes from an account. For every expense or income, you MUST set account_name to one of the user's accounts. If the user did not say which account, ASK which account first."

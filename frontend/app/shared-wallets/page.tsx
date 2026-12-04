@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, KeyRound } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import Navbar from "@/components/layout/Navbar";
+import ConfirmModal from "@/components/ui/ConfirmModal";
 import WalletList from "@/components/shared-wallets/WalletList";
 import WalletSummary from "@/components/shared-wallets/WalletSummary";
 import WalletHistory from "@/components/shared-wallets/WalletHistory";
@@ -33,6 +34,8 @@ export default function SharedWalletsPage() {
   const [money, setMoney] = useState<"contribute" | "withdraw" | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [editing, setEditing] = useState<any>(null);
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) router.replace("/login");
@@ -86,13 +89,17 @@ export default function SharedWalletsPage() {
     }
   };
 
-  const remove = async (txId: number) => {
-    if (!detail || !window.confirm(t("sw.confirmDelete"))) return;
+  const remove = async () => {
+    if (!detail || deleteId === null) return;
+    setDeleting(true);
     try {
-      await deleteSharedWalletTransaction(detail.id, txId);
+      await deleteSharedWalletTransaction(detail.id, deleteId);
       await refresh();
     } catch (e: any) {
       setMessage(e.message);
+    } finally {
+      setDeleting(false);
+      setDeleteId(null);
     }
   };
 
@@ -123,7 +130,7 @@ export default function SharedWalletsPage() {
             {detail && detail.id === selectedId && (
               <div className="lg:col-span-2 space-y-4">
                 <WalletSummary detail={detail} onAction={setMoney} />
-                <WalletHistory transactions={detail.transactions} currentUserId={user.uid} onDelete={remove} onEdit={setEditing} />
+                <WalletHistory transactions={detail.transactions} currentUserId={user.uid} onDelete={setDeleteId} onEdit={setEditing} />
               </div>
             )}
           </div>
@@ -171,6 +178,16 @@ export default function SharedWalletsPage() {
           }}
         />
       )}
+      <ConfirmModal
+        isOpen={deleteId !== null}
+        onClose={() => setDeleteId(null)}
+        onConfirm={remove}
+        title={t("common.delete")}
+        description={t("sw.confirmDelete")}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        loading={deleting}
+      />
     </div>
   );
 }

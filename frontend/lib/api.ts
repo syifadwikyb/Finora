@@ -543,3 +543,189 @@ export const getTree = async (scope: "month" | "year" | "all", year: number, mon
   }
   return res.json();
 };
+
+// ================= SHARED WALLETS (DOMPET BERSAMA) =================
+export interface SharedWallet {
+  id: string;
+  name: string;
+  balance: number;
+  created_by: string;
+  created_at: string;
+  role: "owner" | "member";
+  invite_code: string | null;
+  my_contributed: number;
+  my_withdrawn: number;
+  my_withdrawable: number;
+  member_count?: number;
+}
+
+export interface SharedWalletTransaction {
+  id: number;
+  workspace_id: string;
+  user_id: string;
+  type: "contribute" | "withdraw" | "income" | "expense";
+  title: string;
+  amount: number;
+  account_id?: number | null;
+  account_name?: string | null;
+  description?: string | null;
+  transaction_date: string;
+  created_at: string;
+}
+
+export interface SharedWalletDetail extends SharedWallet {
+  members: {
+    user_id: string;
+    role: "owner" | "member";
+    joined_at: string;
+    total_contributed: number;
+    total_withdrawn: number;
+  }[];
+  transactions: SharedWalletTransaction[];
+}
+
+export const getSharedWallets = async () => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/workspaces`);
+  const res = await fetch(url, { headers, cache: "no-store" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal memuat dompet bersama");
+  }
+  return res.json() as Promise<{ success: boolean; data: SharedWallet[] }>;
+};
+
+export const createSharedWallet = async (name: string) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/workspaces`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ user_id, name }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal membuat dompet bersama");
+  }
+  return res.json() as Promise<{ success: boolean; data: SharedWallet }>;
+};
+
+export const joinSharedWallet = async (code: string) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/workspaces/join`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ user_id, code }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal bergabung ke dompet bersama");
+  }
+  return res.json();
+};
+
+export const getSharedWalletDetail = async (id: string) => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/workspaces/${id}`);
+  const res = await fetch(url, { headers, cache: "no-store" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal memuat detail dompet bersama");
+  }
+  return res.json() as Promise<{ success: boolean; data: SharedWalletDetail }>;
+};
+
+export const contributeToSharedWallet = async (
+  id: string,
+  payload: { account_id: number; amount: number; title?: string; description?: string; transaction_date?: string }
+) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/workspaces/${id}/contribute`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ...payload, user_id }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal menyetor dana");
+  }
+  return res.json();
+};
+
+export const withdrawFromSharedWallet = async (
+  id: string,
+  payload: { account_id: number; amount: number; title?: string; description?: string; transaction_date?: string }
+) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/workspaces/${id}/withdraw`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ...payload, user_id }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal menarik dana");
+  }
+  return res.json();
+};
+
+export const createSharedWalletTransaction = async (
+  id: string,
+  payload: { type: "income" | "expense"; title: string; amount: number; description?: string; transaction_date?: string }
+) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/workspaces/${id}/transactions`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ...payload, user_id }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal mencatat transaksi");
+  }
+  return res.json();
+};
+
+export const updateSharedWalletTransaction = async (
+  id: string,
+  txId: number,
+  payload: { type?: "income" | "expense"; title?: string; amount?: number; description?: string; transaction_date?: string }
+) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/workspaces/${id}/transactions/${txId}`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ ...payload, user_id }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal mengubah transaksi");
+  }
+  return res.json();
+};
+
+export const deleteSharedWalletTransaction = async (id: string, txId: number) => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/workspaces/${id}/transactions/${txId}`);
+  const res = await fetch(url, { method: "DELETE", headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Gagal menghapus transaksi");
+  }
+  return res.json();
+};
+
+export const saveProfile = async (username: string) => {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/profile`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ username }),
+  });
+  if (!res.ok) throw new Error("Failed to save profile");
+};

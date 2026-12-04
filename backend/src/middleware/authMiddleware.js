@@ -1,7 +1,5 @@
 const { getAuth, isReady } = require("../config/firebaseAdmin");
-
 const ENFORCE = () => process.env.AUTH_ENFORCE === "true";
-
 const deny = (res, status, message) => res.status(status).json({ success: false, message });
 
 const authMiddleware = async (req, res, next) => {
@@ -32,7 +30,6 @@ const authMiddleware = async (req, res, next) => {
         if (ENFORCE()) return deny(res, 403, "Forbidden");
     }
 
-    // Paksa semua controller memakai uid dari token, tanpa mengubah controller
     Object.defineProperty(req, "query", {
         value: { ...req.query, userId: uid },
         writable: true,

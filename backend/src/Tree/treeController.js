@@ -10,7 +10,8 @@ const getTree = async (req, res) => {
             userId,
             req.query.scope,
             req.query.year || now.getFullYear(),
-            req.query.month || now.getMonth() + 1
+            req.query.month || now.getMonth() + 1,
+            req.workspace?.id
         );
         res.status(200).json({ success: true, message: "Tree fetched successfully", data });
     } catch (error) {

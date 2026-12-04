@@ -1,60 +1,61 @@
 const categoryRepository = require("./categoryRepository");
 
-const getAllCategories = async (userId) => {
-  return await categoryRepository.findAllCategories(userId);
+const httpError = (message, statusCode) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
 };
 
-const getCategoryById = async (id, userId) => {
-  if (!id || isNaN(id)) {
-    const error = new Error("Invalid category ID");
-    error.statusCode = 400;
-    throw error;
-  }
+const assertValidId = (id) => {
+  if (!id || isNaN(id)) throw httpError("Invalid category ID", 400);
+};
 
-  const category = await categoryRepository.findCategoryById(id, userId);
-  if (!category) {
-    const error = new Error("Category not found");
-    error.statusCode = 404;
-    throw error;
-  }
+const assertAccountAllowed = async (accountId, userId, workspaceId) => {
+  if (!accountId) return;
+  const ok = await categoryRepository.accountBelongsToWorkspace(accountId, userId, workspaceId);
+  if (!ok) throw httpError("Account not found in this workspace", 404);
+};
 
+const getAllCategories = async (userId, workspaceId = null) => {
+  return await categoryRepository.findAllCategories(userId, workspaceId);
+};
+
+const getCategoryById = async (id, userId, workspaceId = null) => {
+  assertValidId(id);
+  const category = await categoryRepository.findCategoryById(id, userId, undefined, workspaceId);
+  if (!category) throw httpError("Category not found", 404);
   return category;
 };
 
-const createCategory = async (data) => {
+const createCategory = async (data, workspaceId = null) => {
   if (!data.name || typeof data.name !== "string" || data.name.trim() === "") {
-    const error = new Error("Category name is required");
-    error.statusCode = 400;
-    throw error;
+    throw httpError("Category name is required", 400);
   }
 
-  const categoryData = {
-    name: data.name.trim(),
-    user_id: data.user_id || null,
-    account_id: data.account_id ? Number(data.account_id) : null,
-  };
+  const accountId = data.account_id ? Number(data.account_id) : null;
+  await assertAccountAllowed(accountId, data.user_id, workspaceId);
 
-  return await categoryRepository.createCategory(categoryData);
+  return await categoryRepository.createCategory(
+    {
+      name: data.name.trim(),
+      user_id: data.user_id || null,
+      account_id: accountId,
+    },
+    workspaceId
+  );
 };
 
-const updateCategory = async (id, userId, data) => {
-  if (!id || isNaN(id)) {
-    const error = new Error("Invalid category ID");
-    error.statusCode = 400;
-    throw error;
-  }
+const updateCategory = async (id, userId, data, workspaceId = null) => {
+  assertValidId(id);
 
-  const existingCategory = await categoryRepository.findCategoryById(id, userId);
-  if (!existingCategory) {
-    const error = new Error("Category not found");
-    error.statusCode = 404;
-    throw error;
-  }
+  const existing = await categoryRepository.findCategoryById(id, userId, undefined, workspaceId);
+  if (!existing) throw httpError("Category not found", 404);
+
+  // Kategori global tidak boleh diubah oleh user
+  if (existing.user_id === null) throw httpError("Global category cannot be modified", 403);
 
   if (data.name !== undefined && (typeof data.name !== "string" || data.name.trim() === "")) {
-    const error = new Error("Category name cannot be empty");
-    error.statusCode = 400;
-    throw error;
+    throw httpError("Category name cannot be empty", 400);
   }
 
   const categoryData = {
@@ -62,32 +63,26 @@ const updateCategory = async (id, userId, data) => {
     account_id: data.account_id !== undefined ? (data.account_id ? Number(data.account_id) : null) : undefined,
   };
 
-  return await categoryRepository.updateCategory(id, userId, categoryData);
+  if (categoryData.account_id) await assertAccountAllowed(categoryData.account_id, userId, workspaceId);
+
+  const updated = await categoryRepository.updateCategory(id, userId, categoryData, workspaceId);
+  if (!updated) throw httpError("Category not found", 404);
+  return updated;
 };
 
-const deleteCategory = async (id, userId) => {
-  if (!id || isNaN(id)) {
-    const error = new Error("Invalid category ID");
-    error.statusCode = 400;
-    throw error;
-  }
+const deleteCategory = async (id, userId, workspaceId = null) => {
+  assertValidId(id);
 
-  const existingCategory = await categoryRepository.findCategoryById(id, userId);
-  if (!existingCategory) {
-    const error = new Error("Category not found");
-    error.statusCode = 404;
-    throw error;
-  }
+  const existing = await categoryRepository.findCategoryById(id, userId, undefined, workspaceId);
+  if (!existing) throw httpError("Category not found", 404);
+  if (existing.user_id === null) throw httpError("Global category cannot be deleted", 403);
 
-  // Cek apakah kategori digunakan dalam transaksi
-  const transactionCount = await categoryRepository.countTransactionsByCategoryId(id, userId);
+  const transactionCount = await categoryRepository.countTransactionsByCategoryId(id);
   if (transactionCount > 0) {
-    const error = new Error("Cannot delete category because it is used in transactions");
-    error.statusCode = 409;
-    throw error;
+    throw httpError("Cannot delete category because it is used in transactions", 409);
   }
 
-  return await categoryRepository.deleteCategory(id, userId);
+  return await categoryRepository.deleteCategory(id, userId, workspaceId);
 };
 
 module.exports = {

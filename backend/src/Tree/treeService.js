@@ -7,7 +7,7 @@ const httpError = (statusCode, message) => {
 };
 const pad = (n) => String(n).padStart(2, "0");
 
-const getTree = async (userId, scopeRaw, yearRaw, monthRaw) => {
+const getTree = async (userId, scopeRaw, yearRaw, monthRaw, workspaceId = null) => {
     const scope = ["month", "year", "all"].includes(scopeRaw) ? scopeRaw : "month";
     const year = Number(yearRaw);
     const month = Number(monthRaw);
@@ -26,7 +26,7 @@ const getTree = async (userId, scopeRaw, yearRaw, monthRaw) => {
         end = `${year + 1}-01-01`;
     }
 
-    const r = await treeRepository.getTotals(userId, start, end);
+    const r = await treeRepository.getTotals(userId, start, end, workspaceId);
     const income = Number(r.income);
     const expense = Number(r.expense);
 

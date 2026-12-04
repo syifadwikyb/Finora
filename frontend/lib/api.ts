@@ -717,3 +717,13 @@ export const deleteSharedWalletTransaction = async (id: string, txId: number) =>
   }
   return res.json();
 };
+
+export const saveProfile = async (username: string) => {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/profile`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ username }),
+  });
+  if (!res.ok) throw new Error("Failed to save profile");
+};

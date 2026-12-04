@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const withUserNames = require("../config/userNames")
 const pool = require("../config/db");
 
 const createHttpError = (statusCode, message) => {
@@ -74,6 +75,70 @@ const assertMember = async (workspaceId, userId, client = pool) => {
   if (!rows[0]) {
     throw createHttpError(403, "Anda bukan anggota dompet bersama ini.");
   }
+  return rows[0];
+};
+
+// Kunci dompet agar dua permintaan bersamaan tidak saling menimpa
+const lockWallet = (client, id) =>
+  client.query("SELECT 1 FROM workspaces WHERE id = $1 FOR UPDATE", [id]);
+
+// Dipanggil sebelum uang KELUAR dari rekening
+const assertAccountCanPay = async (client, accountId, userId, amount) => {
+  const { rows } = await client.query(
+    `SELECT COALESCE(a.current_balance, 0) + COALESCE((SELECT SUM(c.current_balance) FROM categories c WHERE c.account_id = a.id), 0) AS total,
+            EXISTS (SELECT 1 FROM categories c WHERE c.account_id = a.id AND c.current_balance < 0) AS has_minus
+     FROM accounts a WHERE a.id = $1 AND a.user_id = $2 FOR UPDATE`,
+    [accountId, userId]
+  );
+  if (!rows[0]) throw createHttpError(404, "Rekening pribadi tidak ditemukan.");
+  if (rows[0].has_minus) throw createHttpError(400, "Ada kategori minus di rekening ini. Lunasi dulu.");
+  if (amount > Number(rows[0].total)) throw createHttpError(400, "Saldo rekening tidak cukup.");
+};
+
+// diff = perubahan nominal (hapus = -nominal lama)
+const applyChange = async (client, tx, diff) => {
+  const isIn = tx.type === "contribute" || tx.type === "income";
+  const walletDiff = isIn ? diff : -diff;
+
+  if (tx.type === "contribute" || tx.type === "withdraw") {
+    if (!tx.account_id) throw createHttpError(400, "Rekening transaksi ini sudah dihapus.");
+    const accountDiff = -walletDiff;
+    if (accountDiff < 0) await assertAccountCanPay(client, tx.account_id, tx.user_id, -accountDiff);
+    await client.query(
+      "UPDATE accounts SET current_balance = current_balance + $1, updated_at = NOW() WHERE id = $2 AND user_id = $3",
+      [accountDiff, tx.account_id, tx.user_id]
+    );
+    const column = tx.type === "contribute" ? "total_contributed" : "total_withdrawn";
+    await client.query(
+      `UPDATE workspace_contributions SET ${column} = ${column} + $3, updated_at = NOW() WHERE workspace_id = $1 AND user_id = $2`,
+      [tx.workspace_id, tx.user_id, diff]
+    );
+  }
+
+  await client.query("UPDATE workspaces SET balance = balance + $1 WHERE id = $2", [walletDiff, tx.workspace_id]);
+
+  const { rows } = await client.query(
+    `SELECT w.balance, COALESCE(c.total_contributed - c.total_withdrawn, 0) AS net
+     FROM workspaces w
+     LEFT JOIN workspace_contributions c ON c.workspace_id = w.id AND c.user_id = $2
+     WHERE w.id = $1`,
+    [tx.workspace_id, tx.user_id]
+  );
+  // Error di sini membatalkan seluruh perubahan (rollback)
+  if (Number(rows[0].balance) < 0 || Number(rows[0].net) < 0) {
+    throw createHttpError(400, "Tidak bisa: dana ini sudah ditarik atau terpakai.");
+  }
+};
+
+const findOwnTx = async (client, workspaceId, txId, userId) => {
+  await assertMember(workspaceId, userId, client);
+  await lockWallet(client, workspaceId);
+  const { rows } = await client.query(
+    "SELECT * FROM workspace_transactions WHERE id = $1 AND workspace_id = $2",
+    [txId, workspaceId]
+  );
+  if (!rows[0]) throw createHttpError(404, "Transaksi tidak ditemukan.");
+  if (rows[0].user_id !== userId) throw createHttpError(403, "Ini transaksi milik anggota lain.");
   return rows[0];
 };
 
@@ -230,7 +295,7 @@ const getWorkspaceDetail = async (workspaceId, userId) => {
     my_withdrawn: Number(myContrib.total_withdrawn),
     my_withdrawable: myWithdrawable,
     members: membersRes.rows,
-    transactions: txRes.rows,
+    transactions: await withUserNames(txRes.rows),
   };
 };
 
@@ -250,6 +315,8 @@ const contribute = async (workspaceId, userId, payload) => {
 
   return runInTransaction(async (client) => {
     await assertMember(workspaceId, userId, client);
+    await lockWallet(client, workspaceId);
+    await assertAccountCanPay(client, accountId, userId, amount);
 
     const { rows: accRows } = await client.query(
       `UPDATE accounts
@@ -301,6 +368,7 @@ const withdraw = async (workspaceId, userId, payload) => {
   }
 
   return runInTransaction(async (client) => {
+    await lockWallet(client, workspaceId);
     const ws = await assertMember(workspaceId, userId, client);
 
     const { rows: contribRows } = await client.query(
@@ -394,40 +462,18 @@ const createTransaction = async (workspaceId, userId, payload) => {
 const updateTransaction = async (workspaceId, txId, userId, payload) => {
   await ensureSchema();
   return runInTransaction(async (client) => {
-    await assertMember(workspaceId, userId, client);
+    const old = await findOwnTx(client, workspaceId, txId, userId);
+    const title = payload.title !== undefined ? String(payload.title).trim() : old.title;
+    const amount = payload.amount !== undefined ? Number(payload.amount) : Number(old.amount);
+    if (!title) throw createHttpError(400, "Judul wajib diisi.");
+    if (!Number.isFinite(amount) || amount <= 0) throw createHttpError(400, "Nominal harus > 0.");
 
-    const { rows: oldRows } = await client.query(
-      `SELECT * FROM workspace_transactions WHERE id = $1 AND workspace_id = $2`,
-      [txId, workspaceId]
-    );
-    const oldTx = oldRows[0];
-    if (!oldTx) throw createHttpError(404, "Transaksi tidak ditemukan.");
-    if (oldTx.user_id !== userId) {
-      throw createHttpError(403, "Anda tidak bisa mengedit transaksi milik anggota lain.");
-    }
-    if (oldTx.type === "contribute" || oldTx.type === "withdraw") {
-      throw createHttpError(400, "Transaksi setor/tarik tidak dapat diedit; silakan hapus jika ingin membatalkan.");
-    }
-
-    const newTitle = payload.title !== undefined ? String(payload.title).trim() : oldTx.title;
-    const newAmount = payload.amount !== undefined ? Number(payload.amount) : Number(oldTx.amount);
-    const newType = payload.type !== undefined ? payload.type : oldTx.type;
-    const newDesc = payload.description !== undefined ? payload.description : oldTx.description;
-    const newDate = payload.transaction_date || oldTx.transaction_date;
-
-    if (!newTitle) throw createHttpError(400, "Judul wajib diisi.");
-    if (!newAmount || isNaN(newAmount) || newAmount <= 0) throw createHttpError(400, "Nominal harus > 0.");
-
-    const oldDelta = oldTx.type === "income" ? -Number(oldTx.amount) : Number(oldTx.amount);
-    const newDelta = newType === "income" ? newAmount : -newAmount;
-    await client.query(`UPDATE workspaces SET balance = balance + $1 WHERE id = $2`, [oldDelta + newDelta, workspaceId]);
+    const diff = amount - Number(old.amount);
+    if (diff !== 0) await applyChange(client, old, diff);
 
     const { rows } = await client.query(
-      `UPDATE workspace_transactions
-       SET title = $1, amount = $2, type = $3, description = $4, transaction_date = $5
-       WHERE id = $6 AND workspace_id = $7
-       RETURNING *`,
-      [newTitle, newAmount, newType, newDesc, newDate, txId, workspaceId]
+      "UPDATE workspace_transactions SET title = $1, amount = $2 WHERE id = $3 RETURNING *",
+      [title, amount, old.id]
     );
     return rows[0];
   });
@@ -436,43 +482,9 @@ const updateTransaction = async (workspaceId, txId, userId, payload) => {
 const deleteTransaction = async (workspaceId, txId, userId) => {
   await ensureSchema();
   return runInTransaction(async (client) => {
-    await assertMember(workspaceId, userId, client);
-
-    const { rows } = await client.query(
-      `SELECT * FROM workspace_transactions WHERE id = $1 AND workspace_id = $2`,
-      [txId, workspaceId]
-    );
-    const tx = rows[0];
-    if (!tx) throw createHttpError(404, "Transaksi tidak ditemukan.");
-    if (tx.user_id !== userId) {
-      throw createHttpError(403, "Anda tidak bisa menghapus transaksi milik anggota lain.");
-    }
-
-    const amt = Number(tx.amount);
-    if (tx.type === "contribute") {
-      await client.query(`UPDATE workspaces SET balance = balance - $1 WHERE id = $2`, [amt, workspaceId]);
-      await client.query(
-        `UPDATE workspace_contributions SET total_contributed = GREATEST(total_contributed - $3, 0) WHERE workspace_id = $1 AND user_id = $2`,
-        [workspaceId, userId, amt]
-      );
-      if (tx.account_id) {
-        await client.query(`UPDATE accounts SET current_balance = current_balance + $1 WHERE id = $2 AND user_id = $3`, [amt, tx.account_id, userId]);
-      }
-    } else if (tx.type === "withdraw") {
-      await client.query(`UPDATE workspaces SET balance = balance + $1 WHERE id = $2`, [amt, workspaceId]);
-      await client.query(
-        `UPDATE workspace_contributions SET total_withdrawn = GREATEST(total_withdrawn - $3, 0) WHERE workspace_id = $1 AND user_id = $2`,
-        [workspaceId, userId, amt]
-      );
-      if (tx.account_id) {
-        await client.query(`UPDATE accounts SET current_balance = current_balance - $1 WHERE id = $2 AND user_id = $3`, [amt, tx.account_id, userId]);
-      }
-    } else {
-      const revertDelta = tx.type === "income" ? -amt : amt;
-      await client.query(`UPDATE workspaces SET balance = balance + $1 WHERE id = $2`, [revertDelta, workspaceId]);
-    }
-
-    await client.query(`DELETE FROM workspace_transactions WHERE id = $1`, [txId]);
+    const old = await findOwnTx(client, workspaceId, txId, userId);
+    await applyChange(client, old, -Number(old.amount));
+    await client.query("DELETE FROM workspace_transactions WHERE id = $1", [old.id]);
     return { deleted: true };
   });
 };

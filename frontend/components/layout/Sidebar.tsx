@@ -11,7 +11,7 @@ export default function Sidebar() {
   const navItems = [
     { label: t("nav.dashboard"), href: "/", icon: LayoutDashboard },
     { label: t("nav.accounts"), href: "/accounts", icon: Landmark },
-    { label: "Dompet Bersama", href: "/shared-wallets", icon: Users },
+    { label: t("nav.sharedWallet"), href: "/shared-wallets", icon: Users },
     { label: t("nav.categories"), href: "/categories", icon: Tags },
     { label: t("nav.tree"), href: "/tree", icon: TreePine },
     { label: t("nav.transactions"), href: "/transactions", icon: ReceiptText },

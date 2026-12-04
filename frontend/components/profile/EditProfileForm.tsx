@@ -5,6 +5,7 @@ import { User as UserIcon, Mail, Phone, AtSign, CheckCircle2, AlertCircle } from
 import { User } from "firebase/auth";
 import { updateUserProfile, getAuthErrorMessage } from "@/lib/firebase";
 import { useSettings } from "@/lib/settingsContext";
+import { saveProfile } from "@/lib/api";
 
 interface EditProfileFormProps {
   user: User;
@@ -53,6 +54,7 @@ export default function EditProfileForm({
         photoURL: photoURL.trim(),
       };
       localStorage.setItem(`finora_profile_${user.uid}`, JSON.stringify(profileData));
+      if (username.trim()) await saveProfile(username.trim());
 
       setProfileSuccess(t("edp.success"));
       setTimeout(() => setProfileSuccess(null), 3500);

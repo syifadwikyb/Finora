@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const swaggerUi = require("swagger-ui-express");
@@ -55,6 +55,19 @@ app.get("/health/database", async (req, res) => {
 });
 
 app.use(authMiddleware);
+
+app.put("/profile", async (req, res) => {
+  const username = String(req.body?.username || "").trim().slice(0, 30);
+  if (!req.auth || !username) {
+    return res.status(400).json({ success: false, message: "Username is required" });
+  }
+  await pool.query(
+    `INSERT INTO user_profiles (user_id, username) VALUES ($1, $2)
+     ON CONFLICT (user_id) DO UPDATE SET username = $2, updated_at = now()`,
+    [req.auth.uid, username]
+  );
+  res.json({ success: true });
+});
 
 // Routes
 app.use("/accounts", accountRoutes);

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, KeyRound } from "lucide-react";
+import { Plus, KeyRound, Landmark, Users } from "lucide-react";
+import SegmentedTabs from "@/components/ui/SegmentedTabs";
 import { useAuth } from "@/components/auth/AuthProvider";
 import Navbar from "@/components/layout/Navbar";
 import ConfirmModal from "@/components/ui/ConfirmModal";
@@ -109,6 +110,14 @@ export default function SharedWalletsPage() {
     <div className="flex-1 flex flex-col min-h-screen pb-24 md:pb-8">
       <Navbar title={t("sw.title")} subtitle={t("sw.subtitle")} />
       <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-5">
+
+        <SegmentedTabs
+          tabs={[
+            { label: t("nav.accounts"), href: "/accounts", icon: Landmark },
+            { label: t("nav.sharedWallet"), href: "/shared-wallets", icon: Users },
+          ]}
+        />
+
         <div className="flex flex-wrap gap-2">
           <button onClick={() => { setForm("create"); setText(""); }} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
             <Plus className="w-4 h-4" /> {t("sw.create")}

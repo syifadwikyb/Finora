@@ -23,6 +23,9 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.sharedWallet": "Dompet Bersama",
     "nav.profile": "Profil",
     "nav.calendar": "Kalender",
+    "nav.list": "Daftar",
+    "nav.wallets": "Dompet",
+    "nav.home": "Beranda",
 
     // Common
     "common.appTitle": "Finora",
@@ -457,6 +460,9 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.sharedWallet": "Shared Wallet",
     "nav.profile": "Profile",
     "nav.calendar": "Calendar",
+    "nav.list": "List",
+    "nav.wallets": "Wallets",
+    "nav.home": "Home",
 
     // Common
     "common.appTitle": "Finora",

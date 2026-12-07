@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, RefreshCw, Tags, TreePine } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import Navbar from "@/components/layout/Navbar";
+import SegmentedTabs from "@/components/ui/SegmentedTabs";
 import FinanceTree from "@/components/tree/FinanceTree";
 import { useSettings } from "@/lib/settingsContext";
 import { useOnDataChanged } from "@/lib/dataEvents";
@@ -116,6 +117,12 @@ export default function TreePage() {
             <Navbar title={t("tree.title")} subtitle={t("tree.subtitle")} />
 
             <main className="flex-1 p-4 md:p-8 space-y-6 max-w-3xl w-full mx-auto">
+                <SegmentedTabs
+                    tabs={[
+                        { label: t("nav.categories"), href: "/categories", icon: Tags },
+                        { label: t("nav.tree"), href: "/tree", icon: TreePine },
+                    ]}
+                />
                 {/* Pilihan periode */}
                 <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                     {(["month", "year", "all"] as Scope[]).map((s) => (

@@ -6,7 +6,7 @@
 
 **Manage your money, simply.**
 
-A modern personal finance tracker to record income and expenses, move money between categories, manage it all by chatting with an AI assistant, and review your month on a calendar. Choose between envelope budgeting and flexible multi-account tracking, in English or Indonesian. Installable as an app on your phone.
+A modern personal finance tracker to record income and expenses, move money between categories, share wallets with other people, manage it all by chatting with an AI assistant, and review your month on a calendar or as a growing Finance Tree. Choose between envelope budgeting and flexible multi-account tracking, in English or Indonesian. Installable as an app on your phone.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-finora--qy.vercel.app-059669?style=for-the-badge&logo=vercel&logoColor=white)](https://finora-qy.vercel.app)
 
@@ -18,7 +18,7 @@ A modern personal finance tracker to record income and expenses, move money betw
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Installable-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-AI%20Assistant-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![Version](https://img.shields.io/badge/version-1.5.0-059669?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.0.1-059669?style=flat-square)
 
 [Live Demo](https://finora-qy.vercel.app) · [Features](#features) · [AI Assistant](#ai-assistant) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Install as App](#install-as-an-app) · [Changelog](#changelog)
 
@@ -55,7 +55,10 @@ Finora is built as a responsive web app and can be installed on your phone like 
 - **Profile management**: edit your name, username, and phone number, and upload or remove your profile photo.
 - **Dark mode**: light, dark, or follow-system theme.
 - **Installable PWA**: add Finora to your home screen with a custom icon and an animated splash screen.
-- **Responsive design**: sidebar on desktop and bottom navigation on mobile. Quick action buttons show icons only on small screens and icons with labels on desktop.
+- **Responsive design**: sidebar on desktop and a grouped bottom navigation with tabs on mobile, including iOS safe-area support. Quick action buttons show icons only on small screens and icons with labels on desktop.
+- **Shared Wallets**: create a wallet and share it with other Finora users so you can track money together, such as household or trip expenses.
+- **Finance Tree**: your financial health shown as a tree for the selected month, year, or all time. It grows a flower for every income, a fruit for every Rp 1,000,000 of income, and a falling leaf for every expense. The tree's health (Thriving, Healthy, Fair, At Risk, Wilting) depends on how much of your income is left.
+- **Redesigned interface**: a refreshed look across the app. On mobile, related pages are grouped into a five-slot bottom navigation (Home, Transactions, Wallets, Categories, Profile) with tabs inside each group (Transactions | Calendar, Accounts | Shared Wallet, Categories | Tree). On desktop, every page stays separate in the sidebar.
 
 <a id="ai-assistant"></a>
 
@@ -205,7 +208,7 @@ Create a PostgreSQL database and run the schema or migration for your tables (us
 createdb finora
 ```
 
-Version 1.5.0 adds one column to `transactions`. If you are upgrading an existing database, run this (safe to run more than once):
+Version 2.0.1 adds one column to `transactions`. If you are upgrading an existing database, run this (safe to run more than once):
 
 ```sql
 ALTER TABLE transactions
@@ -268,8 +271,13 @@ The backend needs its own environment variables on its host, including `DATABASE
 
 ## 📝 Changelog
 
-### 1.5.0
+### 2.0.1
 
+- **New:** Shared Wallets, to share a wallet with other users.
+- **New:** Finance Tree page showing your financial health as a tree, with month, year, and all-time views.
+- **Redesigned:** new interface across the app, with a five-slot bottom navigation on mobile and tabs that group related pages (Transactions | Calendar, Accounts | Shared Wallet, Categories | Tree). Desktop keeps separate pages.
+- **Improved:** bottom navigation and toasts no longer overlap page content on small screens, and iOS safe areas are respected.
+- **Database:** adds the tables or columns needed for Shared Wallets.
 - **New:** two app modes, **Allocation (Envelope)** and **Flexible**, selectable from the Profile page. Flexible mode lets you choose the account for every transaction and allows negative balances.
 - **New:** monthly calendar with daily income and expense totals, a monthly summary, and a donut chart of the distribution by category.
 - **New:** English and Indonesian language support across the app.

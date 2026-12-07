@@ -5,8 +5,9 @@ import Navbar from "@/components/layout/Navbar";
 import CategoryList from "@/components/categories/CategoryList";
 import CategoryForm from "@/components/categories/CategoryForm";
 import ConfirmModal from "@/components/ui/ConfirmModal";
+import SegmentedTabs from "@/components/ui/SegmentedTabs";
 import { Account, Category, createCategory, deleteCategory, getAccounts, getCategories, updateCategory } from "@/lib/api";
-import { AlertCircle, FolderPlus, RefreshCw } from "lucide-react";
+import { AlertCircle, FolderPlus, RefreshCw, Tags, TreePine } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRouter } from "next/navigation";
 import { useSettings } from "@/lib/settingsContext";
@@ -139,6 +140,14 @@ export default function CategoriesPage() {
       )}
 
       <main className="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+        <SegmentedTabs
+          tabs={[
+            { label: t("nav.categories"), href: "/categories", icon: Tags },
+            { label: t("nav.tree"), href: "/tree", icon: TreePine },
+          ]}
+        />
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t("categories.listTitle")}</h2>

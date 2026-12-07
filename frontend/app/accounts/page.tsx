@@ -7,7 +7,8 @@ import Navbar from "@/components/layout/Navbar";
 import { Account, createAccount, deleteAccount, getAccounts, updateAccount } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
 import { useSettings } from "@/lib/settingsContext";
-import { Landmark, Plus, Trash2, Edit2, AlertCircle, RefreshCw, X, Wallet, Coins, Tags } from "lucide-react";
+import SegmentedTabs from "@/components/ui/SegmentedTabs";
+import { Landmark, Plus, Trash2, Edit2, AlertCircle, RefreshCw, X, Wallet, Coins, Tags, Users } from "lucide-react";
 import ConfirmModal from "@/components/ui/ConfirmModal";
 
 export default function AccountsPage() {
@@ -156,7 +157,7 @@ export default function AccountsPage() {
   if (!user) return null;
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen relative pb-16">
+    <div className="flex-1 flex flex-col min-h-screen relative pb-28 md:pb-16">
       <Navbar
         title={t("accounts.title")}
         subtitle={appMode === "flexible" ? t("accounts.subtitleFlexible") : t("accounts.subtitleEnvelope")}
@@ -169,6 +170,13 @@ export default function AccountsPage() {
       )}
 
       <main className="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+        <SegmentedTabs
+          tabs={[
+            { label: t("nav.accounts"), href: "/accounts", icon: Landmark },
+            { label: t("nav.sharedWallet"), href: "/shared-wallets", icon: Users },
+          ]}
+        />
+
         {/* Header Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-emerald-900 text-white p-6 rounded-3xl shadow-lg">
           <div>

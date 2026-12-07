@@ -1,97 +1,62 @@
 const categoryService = require("./categoryService");
 
+const handleError = (res, error, fallback) => {
+  console.error("[ERROR]", error.message);
+  res.status(error.statusCode || 500).json({
+    success: false,
+    message: error.statusCode ? error.message : fallback,
+  });
+};
+
 const getCategories = async (req, res) => {
   try {
     const userId = req.query.userId || null;
-    const categories = await categoryService.getAllCategories(userId);
-    res.status(200).json({
-      success: true,
-      message: "Categories fetched successfully",
-      data: categories,
-    });
+    const data = await categoryService.getAllCategories(userId, req.workspace?.id);
+    res.status(200).json({ success: true, message: "Categories fetched successfully", data });
   } catch (error) {
-    console.error("[ERROR]", error.message);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || "Failed to fetch categories",
-    });
+    handleError(res, error, "Failed to fetch categories");
   }
 };
 
 const getCategory = async (req, res) => {
   try {
-    const { id } = req.params;
     const userId = req.query.userId || null;
-    const category = await categoryService.getCategoryById(id, userId);
-    res.status(200).json({
-      success: true,
-      message: "Category fetched successfully",
-      data: category,
-    });
+    const data = await categoryService.getCategoryById(req.params.id, userId, req.workspace?.id);
+    res.status(200).json({ success: true, message: "Category fetched successfully", data });
   } catch (error) {
-    console.error("[ERROR]", error.message);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || "Failed to fetch category",
-    });
+    handleError(res, error, "Failed to fetch category");
   }
 };
 
 const createCategory = async (req, res) => {
   try {
-    const category = await categoryService.createCategory(req.body);
-    res.status(201).json({
-      success: true,
-      message: "Category created successfully",
-      data: category,
-    });
+    const data = await categoryService.createCategory(req.body, req.workspace?.id);
+    res.status(201).json({ success: true, message: "Category created successfully", data });
   } catch (error) {
-    console.error("[ERROR]", error.message);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || "Failed to create category",
-    });
+    handleError(res, error, "Failed to create category");
   }
 };
 
 const updateCategory = async (req, res) => {
   try {
-    const { id } = req.params;
-    const userId = req.query.userId || req.body.user_id || null;
-    const category = await categoryService.updateCategory(id, userId, req.body);
-    res.status(200).json({
-      success: true,
-      message: "Category updated successfully",
-      data: category,
-    });
+    const userId = req.query.userId || null;
+    const data = await categoryService.updateCategory(req.params.id, userId, req.body, req.workspace?.id);
+    res.status(200).json({ success: true, message: "Category updated successfully", data });
   } catch (error) {
-    console.error("[ERROR]", error.message);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || "Failed to update category",
-    });
+    handleError(res, error, "Failed to update category");
   }
 };
 
-const patchCategory = async (req, res) => {
-  return updateCategory(req, res);
-};
+// PATCH memakai handler yang sama; field yang tidak dikirim tidak diubah
+const patchCategory = updateCategory;
 
 const deleteCategory = async (req, res) => {
   try {
-    const { id } = req.params;
     const userId = req.query.userId || null;
-    await categoryService.deleteCategory(id, userId);
-    res.status(200).json({
-      success: true,
-      message: "Category deleted successfully",
-    });
+    const data = await categoryService.deleteCategory(req.params.id, userId, req.workspace?.id);
+    res.status(200).json({ success: true, message: "Category deleted successfully", data });
   } catch (error) {
-    console.error("[ERROR]", error.message);
-    res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || "Failed to delete category",
-    });
+    handleError(res, error, "Failed to delete category");
   }
 };
 

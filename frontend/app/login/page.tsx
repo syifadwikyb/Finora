@@ -1,29 +1,29 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { login, signInWithGoogle, getAuthErrorMessage, auth, logout } from "@/lib/firebase";
+import { login, signInWithGoogle, getAuthErrorMessage, logout } from "@/lib/firebase";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useSettings } from "@/lib/settingsContext";
+import AuthLangSwitch from "@/components/auth/AuthLangSwitch";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Wallet, Loader2, Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Loader2, Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle2 } from "lucide-react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const [verified, setVerified] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const { user, loading: authLoading } = useAuth();
+  const { t } = useSettings();
   const router = useRouter();
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("verified") === "true") {
-        // Diubah ke bahasa Inggris
-        setSuccessNotice("Your email has been successfully verified! Please sign in to continue.");
-      }
+      if (params.get("verified") === "true") setVerified(true);
     }
   }, []);
 
@@ -42,8 +42,7 @@ export default function LoginPage() {
 
       if (!userCredential.user.emailVerified) {
         await logout();
-        // Diubah ke bahasa Inggris
-        setError("Email not verified. Please check your Gmail inbox or spam folder, and click the verification link.");
+        setError("auth.notVerified");
         setSubmitting(false);
         return;
       }
@@ -70,6 +69,8 @@ export default function LoginPage() {
 
   return (
     <>
+      <AuthLangSwitch />
+
       {/* Fixed full-screen background — prevents color change on mobile overscroll */}
       <div className="fixed inset-0 bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 dark:from-slate-950 dark:via-emerald-950 dark:to-slate-950 -z-10" />
       {/* Decorative blobs */}
@@ -91,10 +92,10 @@ export default function LoginPage() {
             </div>
           </div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight">
-            Welcome
+            {t("auth.welcome")}
           </h1>
           <p className="mt-2 text-emerald-100/80 text-sm">
-            Log in to your <span className="font-semibold text-white">Finora</span> account
+            {t("auth.loginPre")} <span className="font-semibold text-white">Finora</span> {t("auth.loginPost")}
           </p>
         </div>
 
@@ -102,17 +103,21 @@ export default function LoginPage() {
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
           <div className="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-black/25 border border-white/20 dark:border-slate-800 p-7 sm:p-8">
 
-            {successNotice && (
+            {verified && (
               <div className="mb-5 flex items-start gap-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 rounded-2xl">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium leading-relaxed">{successNotice}</p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium leading-relaxed">
+                  {t("auth.verifiedNotice")}
+                </p>
               </div>
             )}
 
             {error && (
               <div className="mb-5 flex items-start gap-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3.5 rounded-2xl">
                 <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-rose-700 dark:text-rose-400 font-medium leading-relaxed">{error}</p>
+                <p className="text-xs text-rose-700 dark:text-rose-400 font-medium leading-relaxed">
+                  {error.startsWith("auth.") ? t(error) : error}
+                </p>
               </div>
             )}
 
@@ -120,7 +125,7 @@ export default function LoginPage() {
               {/* Email Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                  Email Address
+                  {t("auth.emailLabel")}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
@@ -129,7 +134,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@email.com"
+                    placeholder={t("auth.emailPlaceholder")}
                     className="w-full pl-10 pr-4 py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-sm"
                   />
                 </div>
@@ -138,7 +143,7 @@ export default function LoginPage() {
               {/* Password Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                  Password
+                  {t("auth.passwordLabel")}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
@@ -147,7 +152,7 @@ export default function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="password"
+                    placeholder={t("auth.passwordPlaceholder")}
                     className="w-full pl-10 pr-11 py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-sm"
                   />
                   <button
@@ -170,10 +175,10 @@ export default function LoginPage() {
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Sign in...
+                    {t("auth.signingIn")}
                   </>
                 ) : (
-                  "Sign in"
+                  t("auth.signIn")
                 )}
               </button>
             </form>
@@ -181,7 +186,7 @@ export default function LoginPage() {
             {/* Divider */}
             <div className="my-5 flex items-center gap-3">
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">or</span>
+              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">{t("auth.or")}</span>
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
             </div>
 
@@ -197,14 +202,14 @@ export default function LoginPage() {
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
               </svg>
-              Sign in with Google
+              {t("auth.google")}
             </button>
 
             {/* Register Link */}
             <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Don't have an account?{" "}
+              {t("auth.noAccount")}{" "}
               <Link href="/register" className="font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 transition-colors">
-                Sign up
+                {t("auth.signUp")}
               </Link>
             </p>
           </div>

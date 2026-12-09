@@ -201,7 +201,7 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 md:space-y-6 max-w-7xl w-full mx-auto">
+      <main className="flex-1 p-3 sm:p-4 md:p-6 lg:p-8 space-y-4 md:space-y-6 max-w-screen-2xl w-full mx-auto">
         {/* ================= SUMMARY (Cash Balance, Income, Expenses) ================= */}
         {dashboardLoading ? (
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4 animate-pulse" aria-busy="true">

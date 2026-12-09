@@ -169,7 +169,7 @@ export default function AccountsPage() {
         </div>
       )}
 
-      <main className="flex-1 p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
+      <main className="flex-1 p-4 md:p-8 space-y-6 max-w-screen-2xl w-full mx-auto">
         <SegmentedTabs
           tabs={[
             { label: t("nav.accounts"), href: "/accounts", icon: Landmark },

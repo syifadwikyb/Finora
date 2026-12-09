@@ -116,7 +116,7 @@ export default function TreePage() {
         <div className="flex-1 flex flex-col min-h-screen relative pb-24 md:pb-12">
             <Navbar title={t("tree.title")} subtitle={t("tree.subtitle")} />
 
-            <main className="flex-1 p-4 md:p-8 space-y-6 max-w-3xl w-full mx-auto">
+            <main className="flex-1 p-4 md:p-8 space-y-6 max-w-screen-2xl w-full mx-auto">
                 <SegmentedTabs
                     tabs={[
                         { label: t("nav.categories"), href: "/categories", icon: Tags },

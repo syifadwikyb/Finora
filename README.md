@@ -18,7 +18,7 @@ A modern personal finance tracker to record income and expenses, move money betw
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Installable-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-AI%20Assistant-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.0.1-059669?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.0.3-059669?style=flat-square)
 
 [Live Demo](https://finora-qy.vercel.app) · [Features](#features) · [AI Assistant](#ai-assistant) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Install as App](#install-as-an-app) · [Changelog](#changelog)
 
@@ -40,7 +40,7 @@ Finora is built as a responsive web app and can be installed on your phone like 
 
 - **Two app modes**: choose **Allocation (Envelope)** mode, where categories are linked to accounts and keep their own balances, or **Flexible** mode, where categories are just labels and you pick any account (BRI, BCA, Cash, ...) for each transaction. Switch anytime from the Profile page.
 - **Monthly calendar**: see income and expenses for every day of the month, with monthly totals and a donut chart showing the distribution by category. Tap a date to see its transactions.
-- **Multi-language**: use the app in **English** or **Bahasa Indonesia**, switchable from the Profile page.
+- **Multi-language**: use the app in **English** or **Bahasa Indonesia**. Switch from the Profile page, or with the ID | EN toggle on the sign-in and sign-up pages. Sign-in error messages are translated too.
 - **Income & expense tracking**: record transactions with a title, amount, date, category, and description.
 - **Category balances**: in Allocation mode, every category keeps its own running balance that updates with each transaction.
 - **Income allocation**: split one income across multiple categories in a single entry.
@@ -49,13 +49,13 @@ Finora is built as a responsive web app and can be installed on your phone like 
 - **Edit & delete moves**: update or remove a move at any time. Finora reverses the old balance effect and applies the new one automatically.
 - **Balance protection**: in Allocation mode, expenses, moves, and any edit or deletion that would reverse funds that were already used are rejected when a category does not have enough balance. In Flexible mode, account balances are allowed to go negative.
 - **Safe edit & delete**: editing or deleting a transaction or a move automatically reverses its old balance effect, inside a database transaction (all or nothing).
-- **AI assistant**: chat in plain language to record income and expenses, move money, or create categories. Powered by Google Gemini, and every action is shown for your confirmation before anything is saved. See [AI Assistant](#ai-assistant).
+- **AI assistant**: chat in plain language to record income and expenses, move money, or create categories. It can also list your transactions, judge whether your income versus spending is healthy, and give recommendations. Powered by Google Gemini, and every action is shown for your confirmation before anything is saved. See [AI Assistant](#ai-assistant).
 - **Secure authentication**: email and password sign-in with email verification, plus Google sign-in, powered by Firebase.
 - **PIN lock**: optionally protect the app with a PIN that is required before opening any page.
 - **Profile management**: edit your name, username, and phone number, and upload or remove your profile photo.
 - **Dark mode**: light, dark, or follow-system theme.
 - **Installable PWA**: add Finora to your home screen with a custom icon and an animated splash screen.
-- **Responsive design**: sidebar on desktop and a grouped bottom navigation with tabs on mobile, including iOS safe-area support. Quick action buttons show icons only on small screens and icons with labels on desktop.
+- **Responsive design**: a collapsible sidebar on desktop (click the Finora logo to switch between full and icon-only, and your choice is remembered) and a grouped bottom navigation with tabs on mobile, including iOS safe-area support. Quick action buttons show icons only on small screens and icons with labels on desktop.
 - **Shared Wallets**: create a wallet and share it with other Finora users so you can track money together, such as household or trip expenses.
 - **Finance Tree**: your financial health shown as a tree for the selected month, year, or all time. It grows a flower for every income, a fruit for every Rp 1,000,000 of income, and a falling leaf for every expense. The tree's health (Thriving, Healthy, Fair, At Risk, Wilting) depends on how much of your income is left.
 - **Redesigned interface**: a refreshed look across the app. On mobile, related pages are grouped into a five-slot bottom navigation (Home, Transactions, Wallets, Categories, Profile) with tabs inside each group (Transactions | Calendar, Accounts | Shared Wallet, Categories | Tree). On desktop, every page stays separate in the sidebar.
@@ -72,14 +72,20 @@ Tap the floating ✨ button to open **Finora Assistant** and describe what happe
 | `got salary 5m into Savings yesterday` | Income Rp 5.000.000 · Salary · Savings · yesterday's date |
 | `move 100k from Wallet to Bank` | Move Rp 100.000 · Wallet → Bank |
 | `create category Coffee` | Create category "Coffee" |
+| `show my food transactions this month` | A point-style list with the total (text only, nothing is saved) |
+| `income 5m, expense 4m, is that healthy?` | Savings rate 20%, status Fair, plus tips to reach Healthy |
 
 **What it can do:** record income, record expenses, move money between categories, create categories and accounts, and edit or delete existing records. Shorthand such as `25k` or `25rb` and relative dates such as "yesterday" are understood. If something is unclear (a missing amount, a category that does not exist, or which account to use in Flexible mode), the assistant asks instead of guessing.
 
+**Questions, health checks, and tips:** ask to see or total your transactions (by date, category, title, or amount) and the assistant answers from your latest 200 transactions. Tell it an income and an expense (or ask about this month) and it calculates your savings rate and rates it using the same tiers as the Finance Tree: Thriving (50%+), Healthy (30%+), Fair (10%+), At Risk (0%+), or Wilting (expenses above income). It gives 2-3 concrete recommendations, with Rupiah amounts, when you ask or when the status is Fair or worse. These answers are text only and nothing is saved.
+
 **Multi-language and personality:** the assistant replies in the language you write in, can explain what Finora is, and has a casual, witty tone. It may playfully tease you about unusually large expenses, but it always still carries out your request.
+
+**Chat input:** on desktop, **Enter** sends and **Shift + Enter** adds a new line. On touch devices, **Enter** always adds a new line and you send with the button.
 
 **How it works**
 
-1. `POST /chat` sends your message, the last few chat messages, and your category and account names to the Gemini API using function calling. Nothing is saved at this step.
+1. `POST /chat` sends your message, the last few chat messages, and a text summary of your finances to the Gemini API using function calling. Nothing is saved at this step.
 2. The proposed actions appear as a confirmation card.
 3. When you press **Save**, `POST /chat/execute` runs each action through the same services as the rest of the app, so the same validation applies (for example, balance protection).
 
@@ -87,7 +93,7 @@ Tap the floating ✨ button to open **Finora Assistant** and describe what happe
 
 - The Gemini API key lives only on the backend and is never sent to the browser.
 - Every action needs your confirmation. Each request is limited to 500 characters and 5 actions.
-- Only your message, recent chat history, and category and account names are sent to Gemini. Balances and transaction history are not.
+- To answer questions about your money, Gemini receives your message, recent chat history, category and account names, monthly income and expense totals for the last 12 months, your top spending categories, and your latest 200 transactions (type, title, amount, category, and date). This is sent only when you chat with the assistant. Nothing else from your profile is shared.
 - If the primary model is slow or unavailable, the backend automatically retries with a fallback model.
 - The Gemini free tier has rate limits per model. You can check your usage in [Google AI Studio](https://aistudio.google.com/).
 <!--
@@ -121,6 +127,7 @@ finora/
 │   ├── app/                  # Routes, layouts, and pages
 │   ├── components/           # UI components (layout, auth, dashboard, transactions, chat ...)
 │   ├── lib/                  # API client, Firebase setup, and helpers
+│   │   └── locales/          # Translations: id.ts, en.ts, and index.ts
 │   ├── middleware.ts         # PIN protection
 │   └── public/               # Logo, icons, and manifest.json
 ├── backend/                  # Node.js API
@@ -202,7 +209,7 @@ APP_TIME_ZONE=Asia/Jakarta
 
 ### 4. Set up the database
 
-Create a PostgreSQL database and run the schema or migration for your tables (users, categories, accounts, transactions, and transfers):
+Create a PostgreSQL database and run the schema or migration for your tables (users, workspaces, categories, accounts, transactions, transfers, and shared wallets):
 
 ```bash
 createdb finora
@@ -270,6 +277,17 @@ The backend needs its own environment variables on its host, including `DATABASE
 <a id="changelog"></a>
 
 ## 📝 Changelog
+
+### 2.0.3
+
+- **New:** collapsible desktop sidebar. Click the Finora logo to switch between full and icon-only, and your choice is remembered.
+- **New:** sign-in and sign-up pages in English and Indonesian, with an ID | EN toggle. Firebase error messages (wrong password, email already in use, and so on) are translated too.
+- **Improved:** the AI assistant can now see your latest 200 transactions, your 12-month history, and your top categories for the year, so it can list, search, and total your transactions.
+- **Improved:** the AI assistant checks whether your income versus spending is healthy (using the Finance Tree tiers) and gives concrete recommendations with Rupiah amounts.
+- **Improved:** AI answers are clearer, using short intros and one point per line, scaled to the question.
+- **Improved:** chat input is now an auto-growing text box. On desktop, Enter sends and Shift + Enter adds a new line. On mobile, Enter adds a new line. The input area and send button were restyled.
+- **Changed:** the AI assistant now sends your recent transactions to Gemini (see the safety notes). The AI timeout is 20 seconds and replies are capped at 800 tokens.
+- **Changed:** translations moved from one large file into `lib/locales/id.ts` and `lib/locales/en.ts`. TypeScript now flags any key missing in one language.
 
 ### 2.0.1
 

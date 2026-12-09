@@ -26,7 +26,6 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* Enhancements for light mode card depth and clear boundaries */
 :root {
   --card-border: rgba(203, 213, 225, 0.8);
   --card-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
@@ -46,5 +45,45 @@ body {
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+.chat-scroll {
+  color-scheme: light;
+}
+
+.dark .chat-scroll {
+  color-scheme: dark;
+}
+
+.chat-scroll::-webkit-scrollbar {
+  width: 12px;
+}
+
+.chat-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 14px 0;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.45);
+  border: 4px solid transparent;
+  background-clip: padding-box;
+  border-radius: 9999px;
+}
+
+.chat-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.75);
+  background-clip: padding-box;
+}
+
+.chat-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports (-moz-appearance: none) {
+  .chat-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
   }
 }

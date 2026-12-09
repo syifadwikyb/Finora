@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { registerWithEmail, signInWithGoogle, getAuthErrorMessage, auth, logout } from "@/lib/firebase";
+import { registerWithEmail, signInWithGoogle, getAuthErrorMessage, logout } from "@/lib/firebase";
+import { useSettings } from "@/lib/settingsContext";
+import AuthLangSwitch from "@/components/auth/AuthLangSwitch";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Wallet, Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, AlertCircle, CheckCircle2, ShieldCheck } from "lucide-react";
 
 export default function RegisterPage() {
   const [email, setEmail] = useState("");
@@ -13,19 +15,20 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const { t } = useSettings();
   const router = useRouter();
 
   const handleEmailRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError("auth.passwordMismatch");
       return;
     }
     try {
       setError(null);
-      setMessage(null);
+      setSentTo(null);
       setSubmitting(true);
 
       // 1. Buat akun dan kirim email verifikasi otomatis via Firebase
@@ -34,7 +37,7 @@ export default function RegisterPage() {
       // 2. Logout agar user wajib verifikasi email terlebih dahulu
       await logout();
 
-      setMessage(`A verification link has been sent to ${email}. Please check your inbox.`);
+      setSentTo(email);
 
       // Kosongkan form
       setEmail("");
@@ -62,6 +65,8 @@ export default function RegisterPage() {
 
   return (
     <>
+      <AuthLangSwitch />
+
       {/* Fixed full-screen background — prevents color change on mobile overscroll */}
       <div className="fixed inset-0 bg-gradient-to-br from-teal-600 via-emerald-600 to-teal-800 dark:from-slate-950 dark:via-emerald-950 dark:to-slate-950 -z-10" />
       {/* Decorative blobs */}
@@ -83,10 +88,10 @@ export default function RegisterPage() {
             </div>
           </div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight">
-            Create New Account
+            {t("auth.createTitle")}
           </h1>
           <p className="mt-2 text-teal-100/80 text-sm">
-            Join <span className="font-semibold text-white">Finora</span> today
+            {t("auth.joinPre")} <span className="font-semibold text-white">Finora</span> {t("auth.joinPost")}
           </p>
         </div>
 
@@ -97,14 +102,18 @@ export default function RegisterPage() {
             {error && (
               <div className="mb-5 flex items-start gap-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 p-3.5 rounded-2xl">
                 <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-rose-700 dark:text-rose-400 font-medium leading-relaxed">{error}</p>
+                <p className="text-xs text-rose-700 dark:text-rose-400 font-medium leading-relaxed">
+                  {error.startsWith("auth.") ? t(error) : error}
+                </p>
               </div>
             )}
 
-            {message && (
+            {sentTo && (
               <div className="mb-5 flex items-start gap-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 rounded-2xl">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
-                <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium leading-relaxed">{message}</p>
+                <p className="text-xs text-emerald-700 dark:text-emerald-300 font-medium leading-relaxed">
+                  {t("auth.verificationSent").replace("{email}", sentTo)}
+                </p>
               </div>
             )}
 
@@ -112,7 +121,7 @@ export default function RegisterPage() {
               {/* Email Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                  Email Address
+                  {t("auth.emailLabel")}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
@@ -121,7 +130,7 @@ export default function RegisterPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@email.com"
+                    placeholder={t("auth.emailPlaceholder")}
                     className="w-full pl-10 pr-4 py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-sm"
                   />
                 </div>
@@ -130,7 +139,7 @@ export default function RegisterPage() {
               {/* Password Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                  Password
+                  {t("auth.passwordLabel")}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
@@ -139,7 +148,7 @@ export default function RegisterPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
+                    placeholder={t("auth.passwordMinPlaceholder")}
                     className="w-full pl-10 pr-11 py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-sm"
                   />
                   <button
@@ -156,7 +165,7 @@ export default function RegisterPage() {
               {/* Confirm Password Field */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
-                  Confirm Password
+                  {t("auth.confirmLabel")}
                 </label>
                 <div className="relative">
                   <ShieldCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
@@ -165,7 +174,7 @@ export default function RegisterPage() {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your password"
+                    placeholder={t("auth.confirmPlaceholder")}
                     className="w-full pl-10 pr-11 py-3 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all text-sm"
                   />
                   <button
@@ -188,10 +197,10 @@ export default function RegisterPage() {
                 {submitting ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Sign up...
+                    {t("auth.signingUp")}
                   </>
                 ) : (
-                  "Sign up"
+                  t("auth.signUp")
                 )}
               </button>
             </form>
@@ -199,7 +208,7 @@ export default function RegisterPage() {
             {/* Divider */}
             <div className="my-5 flex items-center gap-3">
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
-              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">or</span>
+              <span className="text-xs text-slate-400 dark:text-slate-500 font-medium">{t("auth.or")}</span>
               <div className="flex-1 h-px bg-slate-200 dark:bg-slate-700" />
             </div>
 
@@ -215,14 +224,14 @@ export default function RegisterPage() {
                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
               </svg>
-              Sign in with Google
+              {t("auth.google")}
             </button>
 
             {/* Login Link */}
             <p className="mt-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Already have an account?{" "}
+              {t("auth.haveAccount")}{" "}
               <Link href="/login" className="font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 transition-colors">
-                Sign in
+                {t("auth.signIn")}
               </Link>
             </p>
           </div>

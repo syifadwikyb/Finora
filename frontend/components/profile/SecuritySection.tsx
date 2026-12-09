@@ -143,7 +143,7 @@ export default function SecuritySection({ user }: SecuritySectionProps) {
                 <button
                   type="submit"
                   disabled={passwordSaving}
-                  className="px-4 py-2 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-medium text-xs rounded-xl transition-colors disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-500/20 transition-all hover:scale-102 disabled:opacity-50 cursor-pointer"
                 >
                   {passwordSaving ? t("sec.updating") : t("sec.updatePassword")}
                 </button>

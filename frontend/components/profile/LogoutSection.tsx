@@ -33,7 +33,7 @@ export default function LogoutSection({ onLogout }: LogoutSectionProps) {
         <button
           type="button"
           onClick={() => setShowLogoutConfirm(true)}
-          className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-xs shadow-xs transition-colors cursor-pointer"
+          className="w-full flex items-center justify-center gap-2 px-5 py-2.5 bg-rose-700 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md shadow-rose-500/20 transition-all hover:scale-102 disabled:opacity-50 cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           {t("prf.signOut")}

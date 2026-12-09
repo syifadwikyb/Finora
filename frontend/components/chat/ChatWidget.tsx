@@ -270,7 +270,7 @@ export default function ChatWidget() {
                             onKeyDown={handleKeyDown}
                             maxLength={500}
                             placeholder={t("chat.placeholder")}
-                            className="flex-1 resize-none min-h-[40px] max-h-[120px] px-4 py-2.5 text-xs leading-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 overflow-hidden [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600"
+                            className="chat-scroll flex-1 resize-none min-h-[40px] max-h-[120px] pl-4 pr-3 py-2.5 text-xs leading-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 overflow-hidden"
                         />
                         <button
                             type="submit"

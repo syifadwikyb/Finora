@@ -32,6 +32,25 @@ export default function ChatWidget() {
     const [executingId, setExecutingId] = useState<number | null>(null);
     const nextId = useRef(1);
     const bottomRef = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLTextAreaElement>(null);
+
+    const resizeInput = () => {
+        const el = inputRef.current;
+        if (!el) return;
+        el.style.height = "auto";
+        el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+        el.style.overflowY = el.scrollHeight > 120 ? "auto" : "hidden";
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+
+        // Hanya desktop (layar >= 768px, sama dengan breakpoint md Tailwind)
+        if (!window.matchMedia("(min-width: 768px)").matches) return;
+
+        e.preventDefault();
+        e.currentTarget.form?.requestSubmit();
+    };
 
     // Initial greeting based on active language
     useEffect(() => {
@@ -52,7 +71,10 @@ export default function ChatWidget() {
         const handler = (e: Event) => {
             const text = (e as CustomEvent<string>).detail;
             setOpen(true);
-            if (text) setInput(text);
+            if (text) {
+                setInput(text);
+                requestAnimationFrame(resizeInput);
+            }
         };
         window.addEventListener("finora:ask", handler);
         return () => window.removeEventListener("finora:ask", handler);
@@ -85,6 +107,7 @@ export default function ChatWidget() {
 
         push({ role: "user", text });
         setInput("");
+        requestAnimationFrame(resizeInput);
         setSending(true);
 
         try {
@@ -232,21 +255,30 @@ export default function ChatWidget() {
                     </div>
 
                     {/* Input */}
-                    <form onSubmit={handleSend} className="flex items-center gap-2 p-3 border-t border-slate-100 dark:border-slate-800">
-                        <input
+                    <form
+                        onSubmit={handleSend}
+                        className="flex items-end gap-2 px-3 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900"
+                    >
+                        <textarea
+                            ref={inputRef}
                             value={input}
-                            onChange={(e) => setInput(e.target.value)}
+                            rows={1}
+                            onChange={(e) => {
+                                setInput(e.target.value);
+                                resizeInput();
+                            }}
+                            onKeyDown={handleKeyDown}
                             maxLength={500}
                             placeholder={t("chat.placeholder")}
-                            className="flex-1 px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                            className="flex-1 resize-none min-h-[40px] max-h-[120px] px-4 py-2.5 text-xs leading-5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 shadow-sm transition-all focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 overflow-hidden [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600"
                         />
                         <button
                             type="submit"
                             disabled={sending || !input.trim()}
                             aria-label="Send"
-                            className="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center justify-center disabled:opacity-50 cursor-pointer"
+                            className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/30 flex items-center justify-center transition-all hover:brightness-110 hover:shadow-lg active:scale-95 disabled:from-slate-200 disabled:to-slate-200 dark:disabled:from-slate-700 dark:disabled:to-slate-700 disabled:text-slate-400 disabled:shadow-none disabled:cursor-not-allowed cursor-pointer"
                         >
-                            <Send className="w-4 h-4" />
+                            <Send className="w-4 h-4 -ml-0.5" />
                         </button>
                     </form>
                 </div>

@@ -17,7 +17,7 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Finora",
+  title: "Finora: Personal Finance Tracker",
   description: "Manage your money, simply. Track income, expenses, and categories easily.",
   manifest: "/manifest.json",
   icons: {
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Finora",
+    title: "Finora: Personal Finance Tracker",
     statusBarStyle: "black-translucent",
   },
 };

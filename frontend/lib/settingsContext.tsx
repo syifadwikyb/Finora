@@ -476,6 +476,16 @@ const translations: Record<Language, Record<string, string>> = {
     "auth.confirmPlaceholder": "Masukkan ulang kata sandi",
     "auth.signingUp": "Sedang mendaftar...",
     "auth.haveAccount": "Sudah punya akun?",
+
+    // Error Firebase
+    "auth.err.recentLogin": "Sesi Anda sudah berakhir. Masukkan kata sandi saat ini untuk konfirmasi.",
+    "auth.err.invalidCredential": "Email atau kata sandi salah.",
+    "auth.err.emailInUse": "Email sudah terdaftar. Gunakan email lain atau masuk.",
+    "auth.err.weakPassword": "Kata sandi terlalu lemah. Gunakan minimal 6 karakter.",
+    "auth.err.invalidEmail": "Format email tidak valid.",
+    "auth.err.tooManyRequests": "Terlalu banyak percobaan gagal. Coba lagi nanti.",
+    "auth.err.network": "Gagal terhubung ke server. Periksa koneksi internet Anda.",
+    "auth.err.unknown": "Terjadi kesalahan tak terduga. Silakan coba lagi.",
   },
 
   en: {
@@ -939,6 +949,16 @@ const translations: Record<Language, Record<string, string>> = {
     "auth.confirmPlaceholder": "Re-enter your password",
     "auth.signingUp": "Signing up...",
     "auth.haveAccount": "Already have an account?",
+
+    // Firebase errors
+    "auth.err.recentLogin": "Your session has expired. Please enter your current password to confirm.",
+    "auth.err.invalidCredential": "Invalid email or password.",
+    "auth.err.emailInUse": "Email is already registered. Please use another email or sign in.",
+    "auth.err.weakPassword": "Password is too weak. Please use at least 6 characters.",
+    "auth.err.invalidEmail": "Invalid email format.",
+    "auth.err.tooManyRequests": "Too many failed attempts. Please try again later.",
+    "auth.err.network": "Failed to connect to the server. Please check your internet connection.",
+    "auth.err.unknown": "An unexpected error occurred. Please try again.",
   },
 }
 

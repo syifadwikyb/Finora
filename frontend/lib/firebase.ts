@@ -82,27 +82,24 @@ export const getAuthErrorMessage = (error: any): string => {
   switch (code) {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
-      // User membatalkan atau menutup popup pemilihan akun Google
       return "";
     case "auth/requires-recent-login":
-      return "Your session has expired. Please enter your current password to confirm.";
+      return "auth.err.recentLogin";
     case "auth/invalid-credential":
     case "auth/wrong-password":
-      return "Invalid email or password.";
     case "auth/user-not-found":
-      return "Invalid email or password.";
+      return "auth.err.invalidCredential";
     case "auth/email-already-in-use":
-      return "Email is already registered. Please use another email or sign in.";
+      return "auth.err.emailInUse";
     case "auth/weak-password":
-      return "Password is too weak. Please use at least 6 characters.";
+      return "auth.err.weakPassword";
     case "auth/invalid-email":
-      return "Invalid email format.";
+      return "auth.err.invalidEmail";
     case "auth/too-many-requests":
-      return "Too many failed attempts. Please try again later.";
+      return "auth.err.tooManyRequests";
     case "auth/network-request-failed":
-      return "Failed to connect to the server. Please check your internet connection.";
+      return "auth.err.network";
     default:
-      if (error?.message) return error.message;
-      return "An unexpected error occurred. Please try again.";
+      return "auth.err.unknown";
   }
 };

@@ -1,4 +1,12 @@
+let amountsHidden = false;
+
+export function setAmountsHidden(hidden: boolean) {
+  amountsHidden = hidden;
+}
+
 export function formatCurrency(amount: number): string {
+  if (amountsHidden) return "Rp ••••••";
+
   const formatted = new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",

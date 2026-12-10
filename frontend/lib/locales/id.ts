@@ -36,6 +36,8 @@ const id = {
     "common.saving": "Menyimpan...",
     "common.optional": "Opsional",
     "common.update": "Update",
+    "common.hideAmounts": "Sembunyikan nominal",
+    "common.showAmounts": "Tampilkan nominal",
 
     // Dashboard
     "dashboard.title": "Dashboard",

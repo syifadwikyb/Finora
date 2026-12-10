@@ -92,8 +92,8 @@ Tap the floating ✨ button to open **Finora Assistant** and describe what happe
 **Safety notes**
 
 - The Gemini API key lives only on the backend and is never sent to the browser.
-- Every action needs your confirmation. Each request is limited to 500 characters and 5 actions.
-- To answer questions about your money, Gemini receives your message, recent chat history, category and account names, monthly income and expense totals for the last 12 months, your top spending categories, and your latest 200 transactions (type, title, amount, category, and date). This is sent only when you chat with the assistant. Nothing else from your profile is shared.
+- Every action needs your confirmation. Each request is limited to 1000 characters and 10 actions.
+- To answer questions about your money, Gemini receives your message, recent chat history, category and account names, current account and category balances, monthly income and expense totals for the last 12 months, your top spending categories, and your latest 200 transactions (type, title, amount, category, and date). This is sent only when you chat with the assistant. Nothing else from your profile is shared.
 - If the primary model is slow or unavailable, the backend automatically retries with a fallback model.
 - The Gemini free tier has rate limits per model. You can check your usage in [Google AI Studio](https://aistudio.google.com/).
 <!--

@@ -38,6 +38,8 @@ const en: Record<keyof typeof id, string> = {
     "common.saving": "Saving...",
     "common.optional": "Optional",
     "common.update": "Update",
+    "common.hideAmounts": "Hide amounts",
+    "common.showAmounts": "Show amounts",
 
     // Dashboard
     "dashboard.title": "Dashboard",

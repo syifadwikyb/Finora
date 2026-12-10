@@ -5,14 +5,20 @@ const pool = require("../config/db");
 
 const router = express.Router();
 
+const MESSAGES = {
+    id: "Sudah catat pengeluaran hari ini?",
+    en: "Have you recorded today's expenses?",
+};
+
 router.post("/device", async (req, res) => {
     const fid = String(req.body?.fid || "");
     if (!req.auth || !fid) return res.status(400).json({ message: "fid wajib diisi" });
+    const lang = req.get("x-lang") === "en" ? "en" : "id";
     try {
         await pool.query(
-            `INSERT INTO push_devices (fid, user_id) VALUES ($1, $2)
-       ON CONFLICT (fid) DO UPDATE SET user_id = $2`,
-            [fid, req.auth.uid]
+            `INSERT INTO push_devices (fid, user_id, lang) VALUES ($1, $2, $3)
+             ON CONFLICT (fid) DO UPDATE SET user_id = $2, lang = $3`,
+            [fid, req.auth.uid, lang]
         );
         res.json({ success: true });
     } catch (err) {
@@ -36,16 +42,16 @@ router.delete("/device", async (req, res) => {
 });
 
 async function sendReminders() {
-    const { rows } = await pool.query("SELECT fid FROM push_devices");
+    const { rows } = await pool.query("SELECT fid, lang FROM push_devices");
 
     for (let i = 0; i < rows.length; i += 500) {
         const batch = rows.slice(i, i + 500);
         const result = await getMessaging().sendEach(
-            batch.map(({ fid }) => ({
+            batch.map(({ fid, lang }) => ({
                 fid,
                 data: {
                     title: "Finora",
-                    body: "Sudah catat pengeluaran hari ini?",
+                    body: MESSAGES[lang] || MESSAGES.id,
                     url: "/",
                 },
                 webpush: { headers: { Urgency: "high", TTL: "14400" } },

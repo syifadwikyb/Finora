@@ -473,6 +473,16 @@ const en: Record<keyof typeof id, string> = {
     "auth.err.tooManyRequests": "Too many failed attempts. Please try again later.",
     "auth.err.network": "Failed to connect to the server. Please check your internet connection.",
     "auth.err.unknown": "An unexpected error occurred. Please try again.",
+
+    // Notification
+    "push.title": "Daily reminder",
+    "push.desc": "Get a reminder at 20.00 WIB to record your transactions.",
+    "push.enable": "Enable notifications",
+    "push.disable": "Turn off notifications",
+    "push.processing": "Processing...",
+    "push.denied": "Notification permission was denied or isn't supported.",
+    "push.unsupported": "This browser doesn't support notifications yet.",
+    "push.failed": "Couldn't update notifications. Please try again.",
 };
 
 export default en;

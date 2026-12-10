@@ -471,6 +471,16 @@ const id = {
     "auth.err.tooManyRequests": "Terlalu banyak percobaan gagal. Coba lagi nanti.",
     "auth.err.network": "Gagal terhubung ke server. Periksa koneksi internet Anda.",
     "auth.err.unknown": "Terjadi kesalahan tak terduga. Silakan coba lagi.",
+
+    // Notifikasi
+    "push.title": "Pengingat harian",
+    "push.desc": "Diingatkan jam 20.00 WIB untuk mencatat transaksi.",
+    "push.enable": "Aktifkan notifikasi",
+    "push.disable": "Matikan notifikasi",
+    "push.processing": "Memproses...",
+    "push.denied": "Izin notifikasi ditolak atau tidak didukung.",
+    "push.unsupported": "Browser ini belum mendukung notifikasi.",
+    "push.failed": "Gagal memperbarui notifikasi. Coba lagi.",
 } as const;
 
 export default id;

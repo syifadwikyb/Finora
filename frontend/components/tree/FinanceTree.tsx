@@ -38,7 +38,14 @@ export default function FinanceTree({ stage, scale, flowers, fruits, fallen }: F
         .tree-sway { transform-origin: 150px 300px; transform-box: view-box; animation: tree-sway 5s ease-in-out infinite; }
         .tree-fall { transform-box: fill-box; transform-origin: center; animation: tree-fall 4.5s ease-in infinite; }
         .tree-grow { transform-origin: 150px 300px; transform-box: view-box; animation: tree-grow .7s ease-out; }
-        @media (prefers-reduced-motion: reduce) { .tree-sway, .tree-fall, .tree-grow { animation: none; } }
+        @media (prefers-reduced-motion: reduce) {
+  .finn-float,
+  .finn-hop,
+  .finn-shadow,
+  .finn-f1, .finn-f2, .finn-f3 {
+    animation: none;
+  }
+}
       `}</style>
 
             <svg viewBox="0 0 300 320" className="w-full h-auto" role="img">

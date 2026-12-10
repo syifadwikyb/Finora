@@ -172,23 +172,25 @@ export default function ChatWidget() {
                             <X className="w-5 h-5 text-slate-700 dark:text-white" />
                         ) : (
                             <>
-                                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-2 rounded-full bg-black/25 blur-sm" />
+                                <span className="finn-shadow absolute bottom-0 left-1/2 w-12 h-2 rounded-full bg-black/25 blur-sm" />
 
-                                <span className="finn-float relative block w-full h-full">
-                                    <img
-                                        src="/Finn-wave.png"
-                                        alt="Finn"
-                                        className="finn-f1 absolute inset-0 w-full h-full object-contain"
-                                    />
-                                    {["/Finn-wave2.png", "/Finn-wave3.png"].map((src, i) => (
+                                <span className="finn-hop relative block w-full h-full">
+                                    <span className="finn-float relative block w-full h-full">
                                         <img
-                                            key={src}
-                                            src={src}
-                                            alt=""
-                                            aria-hidden="true"
-                                            className={`finn-f${i + 2} absolute inset-0 w-full h-full object-contain opacity-0`}
+                                            src="/Finn-wave.png"
+                                            alt="Finn"
+                                            className="finn-f1 absolute inset-0 w-full h-full object-contain"
                                         />
-                                    ))}
+                                        {["/Finn-jump1.png", "/Finn-jump2.png", "/Finn-jump3.png"].map((src, i) => (
+                                            <img
+                                                key={src}
+                                                src={src}
+                                                alt=""
+                                                aria-hidden="true"
+                                                className={`finn-j${i + 1} absolute inset-0 w-full h-full object-contain opacity-0`}
+                                            />
+                                        ))}
+                                    </span>
                                 </span>
                             </>
                         )}

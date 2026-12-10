@@ -45,14 +45,12 @@ export default function ChatWidget() {
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
 
-        // Hanya desktop (layar >= 768px, sama dengan breakpoint md Tailwind)
         if (!window.matchMedia("(min-width: 768px)").matches) return;
 
         e.preventDefault();
         e.currentTarget.form?.requestSubmit();
     };
 
-    // Initial greeting based on active language
     useEffect(() => {
         setMessages([
             {
@@ -158,24 +156,72 @@ export default function ChatWidget() {
 
     return (
         <>
-            {/* Tombol melayang (di atas bottom navigation pada mobile) */}
-            <button
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-                aria-label={open ? "Close assistant" : "Open assistant"}
-                className="fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 w-12 h-12 rounded-full bg-gradient-to-br from-emerald-600 to-teal-500 text-white shadow-lg shadow-emerald-500/30 flex items-center justify-center active:scale-95 transition-all cursor-pointer"
-            >
-                {open ? <X className="w-5 h-5" /> : <Sparkles className="w-5 h-5" />}
-            </button>
+            <div className="fixed z-40 right-4 bottom-24 md:right-6 md:bottom-6 flex items-center gap-2">
+                <div className="relative">
+                    <button
+                        type="button"
+                        onClick={() => setOpen((v) => !v)}
+                        aria-label={open ? "Close assistant" : "Open assistant"}
+                        className={
+                            open
+                                ? "w-12 h-12 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                                : "relative w-20 h-20 md:w-24 md:h-24 flex items-end justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                        }
+                    >
+                        {open ? (
+                            <X className="w-5 h-5 text-slate-700 dark:text-white" />
+                        ) : (
+                            <>
+                                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-12 h-2 rounded-full bg-black/25 blur-sm" />
+
+                                <span className="finn-float relative block w-full h-full">
+                                    <img
+                                        src="/Finn-wave.png"
+                                        alt="Finn"
+                                        className="finn-f1 absolute inset-0 w-full h-full object-contain"
+                                    />
+                                    {["/Finn-wave2.png", "/Finn-wave3.png"].map((src, i) => (
+                                        <img
+                                            key={src}
+                                            src={src}
+                                            alt=""
+                                            aria-hidden="true"
+                                            className={`finn-f${i + 2} absolute inset-0 w-full h-full object-contain opacity-0`}
+                                        />
+                                    ))}
+                                </span>
+                            </>
+                        )}
+                    </button>
+
+                    {!open && (
+                        <span className="absolute top-0 right-0 h-6 px-1.5 rounded-full bg-gradient-to-br from-emerald-600 to-teal-500 text-white flex items-center gap-0.5 text-[10px] font-extrabold ring-2 ring-white dark:ring-slate-900 pointer-events-none">
+                            <Sparkles className="w-3 h-3" />
+                            AI
+                        </span>
+                    )}
+                </div>
+            </div>
 
             {open && (
-                <div className="fixed z-40 inset-x-3 bottom-40 md:inset-x-auto md:right-6 md:bottom-24 md:w-96 h-[60vh] md:h-[32rem] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-                    {/* Header */}
-                    <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-100 dark:border-slate-800">
-                        <Sparkles className="w-4 h-4 text-emerald-600" />
-                        <div>
-                            <p className="text-sm font-bold text-slate-900 dark:text-white">{t("chat.title")}</p>
-                            <p className="text-[10px] text-slate-500">{t("chat.subtitle")}</p>
+                <div className="fixed z-40 inset-x-3 bottom-48 md:inset-x-auto md:right-6 md:bottom-36 md:w-96 h-[60vh] md:h-[32rem] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+                    <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+                        <div className="relative shrink-0">
+                            <img
+                                src="/Finn-wave.png"
+                                alt="Finn"
+                                className="w-9 h-9 rounded-full object-cover bg-white ring-2 ring-emerald-500/30"
+                            />
+                            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900" />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                {t("chat.title")}
+                                <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold">
+                                    AI
+                                </span>
+                            </p>
+                            <p className="text-[10px] text-slate-500 truncate">{t("chat.subtitle")}</p>
                         </div>
                     </div>
 
@@ -193,7 +239,6 @@ export default function ChatWidget() {
                                         {m.text}
                                     </div>
 
-                                    {/* Kartu konfirmasi */}
                                     {m.actions && (
                                         <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 space-y-2 bg-white dark:bg-slate-900">
                                             <ul className="space-y-1">
@@ -254,7 +299,6 @@ export default function ChatWidget() {
                         <div ref={bottomRef} />
                     </div>
 
-                    {/* Input */}
                     <form
                         onSubmit={handleSend}
                         className="flex items-end gap-2 px-3 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900"

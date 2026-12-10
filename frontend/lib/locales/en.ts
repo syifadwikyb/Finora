@@ -296,6 +296,7 @@ const en: Record<keyof typeof id, string> = {
     "chat.title": "Finora AI Assistant",
     "chat.subtitle": "Record income, expenses, moves, and categories",
     "chat.greeting": "Hi! How can I help you today?",
+    "chat.askFinn": "Ask Finn",
     "chat.placeholder": "Type a message...",
     "chat.typing": "Typing...",
     "chat.saved": "Saved ✅",

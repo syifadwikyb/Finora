@@ -274,6 +274,7 @@ const id = {
     "chat.title": "Finora AI Assistant",
     "chat.subtitle": "Catat pemasukan, pengeluaran, transfer, dan kategori",
     "chat.greeting": "Halo! Ada yang bisa saya bantu catat hari ini?",
+    "chat.askFinn": "Tanya Finn",
     "chat.placeholder": "Ketik pesan...",
     "chat.typing": "Sedang mengetik...",
     "chat.saved": "Tersimpan ✅",

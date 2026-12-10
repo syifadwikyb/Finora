@@ -87,3 +87,129 @@ body {
     scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
   }
 }
+
+/* Siklus 7 detik: diam di pose 1, lalu melambai 2 > 3 > 2 > 1 > 2 > 3 > 2 > 1, lalu diam lagi */
+@keyframes finn-f1 {
+  0% {
+    opacity: 1;
+  }
+
+  60% {
+    opacity: 0;
+  }
+
+  72% {
+    opacity: 1;
+  }
+
+  76% {
+    opacity: 0;
+  }
+
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes finn-f2 {
+  0% {
+    opacity: 0;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  64% {
+    opacity: 0;
+  }
+
+  68% {
+    opacity: 1;
+  }
+
+  72% {
+    opacity: 0;
+  }
+
+  76% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 0;
+  }
+
+  84% {
+    opacity: 1;
+  }
+
+  88% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes finn-f3 {
+  0% {
+    opacity: 0;
+  }
+
+  64% {
+    opacity: 1;
+  }
+
+  68% {
+    opacity: 0;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  84% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.finn-f1,
+.finn-f2,
+.finn-f3 {
+  animation-duration: 7s;
+  animation-iteration-count: infinite;
+  animation-timing-function: step-end;
+  /* ganti gambar langsung, tanpa pudar */
+}
+
+.finn-f1 {
+  animation-name: finn-f1;
+}
+
+.finn-f2 {
+  animation-name: finn-f2;
+}
+
+.finn-f3 {
+  animation-name: finn-f3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .finn-float,
+  .finn-f1,
+  .finn-f2,
+  .finn-f3 {
+    animation: none;
+  }
+}

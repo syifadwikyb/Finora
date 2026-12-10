@@ -88,31 +88,99 @@ body {
   }
 }
 
-/* Siklus 7 detik: diam di pose 1, lalu melambai 2 > 3 > 2 > 1 > 2 > 3 > 2 > 1, lalu diam lagi */
 @keyframes finn-f1 {
   0% {
     opacity: 1;
   }
 
-  60% {
+  22% {
     opacity: 0;
   }
 
-  72% {
-    opacity: 1;
-  }
-
-  76% {
-    opacity: 0;
-  }
-
-  88% {
-    opacity: 1;
-  }
-
+  38%,
   100% {
     opacity: 1;
   }
+
+}
+
+@keyframes finn-j1 {
+
+  0% {
+    opacity: 0;
+  }
+
+  22% {
+    opacity: 1;
+  }
+
+  26% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes finn-j2 {
+
+  /* di udara */
+  0% {
+    opacity: 0;
+  }
+
+  26% {
+    opacity: 1;
+  }
+
+  34% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes finn-j3 {
+
+  /* mendarat */
+  0% {
+    opacity: 0;
+  }
+
+  34% {
+    opacity: 1;
+  }
+
+  38% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.finn-j1,
+.finn-j2,
+.finn-j3 {
+  animation-duration: 7s;
+  animation-iteration-count: infinite;
+  animation-timing-function: step-end;
+}
+
+.finn-j1 {
+  animation-name: finn-j1;
+}
+
+.finn-j2 {
+  animation-name: finn-j2;
+}
+
+.finn-j3 {
+  animation-name: finn-j3;
 }
 
 @keyframes finn-f2 {
@@ -212,4 +280,47 @@ body {
   .finn-f3 {
     animation: none;
   }
+}
+
+@keyframes finn-hop {
+
+  0%,
+  26% {
+    transform: translateY(0);
+  }
+
+  30% {
+    transform: translateY(-26px);
+  }
+
+  34%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Bayangan mengecil saat Finn di udara */
+@keyframes finn-shadow {
+
+  0%,
+  25%,
+  34%,
+  100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+
+  30% {
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0.5;
+  }
+}
+
+.finn-hop {
+  transform-origin: 50% 100%;
+  animation: finn-hop 7s ease-in-out infinite;
+}
+
+.finn-shadow {
+  animation: finn-shadow 7s ease-in-out infinite;
 }

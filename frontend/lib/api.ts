@@ -729,3 +729,13 @@ export const saveProfile = async (username: string) => {
   });
   if (!res.ok) throw new Error("Failed to save profile");
 };
+
+export const setPushDevice = async (fid: string, method: "POST" | "DELETE") => {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}/push/device`, {
+    method,
+    headers,
+    body: JSON.stringify({ fid }),
+  });
+  if (!res.ok) throw new Error("Gagal memperbarui notifikasi");
+};

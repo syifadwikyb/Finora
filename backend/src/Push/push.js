@@ -53,19 +53,21 @@ router.delete("/device", async (req, res) => {
 
 async function sendReminders() {
     const { rows } = await pool.query("SELECT fid, lang FROM push_devices");
+    console.log(`[PUSH] perangkat terdaftar: ${rows.length}`);
 
     for (let i = 0; i < rows.length; i += 500) {
         const batch = rows.slice(i, i + 500);
         const result = await getMessaging().sendEach(
             batch.map(({ fid, lang }) => ({
                 fid,
-                data: {
-                    title: "Finora",
-                    body: (MESSAGES[lang] || MESSAGES.id), url: "/",
-                },
+                data: { ...(MESSAGES[lang] || MESSAGES.id), url: "/" },
                 webpush: { headers: { Urgency: "high", TTL: "14400" } },
             }))
         );
+
+        result.responses.forEach((r) => {
+            if (r.error) console.error("[PUSH] gagal:", r.error.code, r.error.message);
+        });
 
         const dead = batch
             .filter((_, n) => result.responses[n].error?.code?.endsWith("not-registered"))

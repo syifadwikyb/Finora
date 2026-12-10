@@ -12,11 +12,12 @@ const transactionRoutes = require("./Transactions/transactionRoute");
 const dashboardRoutes = require("./Dashboard/dashboardRoute");
 const accountRoutes = require("./Accounts/accountRoute");
 const allocationRoutes = require("./Allocations/allocationRoute");
-const transfeRoutes = require("./Transfer/transferRoute")
-const calendarRoutes = require("./Calendars/calendarRoute")
-const treeRoutes = require("./Tree/treeRoute")
-const chatRoutes = require("./Chat/chatRoute")
-const workspaceRoutes = require("./Workspaces/workspaceRoute")
+const transfeRoutes = require("./Transfer/transferRoute");
+const calendarRoutes = require("./Calendars/calendarRoute");
+const treeRoutes = require("./Tree/treeRoute");
+const chatRoutes = require("./Chat/chatRoute");
+const workspaceRoutes = require("./Workspaces/workspaceRoute");
+const { router: pushRoutes, sendReminders } = require("./Push/push");
 const authMiddleware = require("./middleware/authMiddleware");
 
 const app = express();
@@ -54,6 +55,13 @@ app.get("/health/database", async (req, res) => {
   }
 });
 
+app.post("/cron/reminder", (req, res) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.get("x-cron-secret") !== secret) return res.sendStatus(401);
+  res.sendStatus(202);
+  sendReminders().catch((err) => console.error("[PUSH]", err.message));
+});
+
 app.use(authMiddleware);
 
 app.put("/profile", async (req, res) => {
@@ -80,6 +88,7 @@ app.use("/dashboard", dashboardRoutes);
 app.use("/tree", treeRoutes);
 app.use("/calendar", calendarRoutes);
 app.use("/workspaces", workspaceRoutes);
+app.use("/push", pushRoutes);
 
 // Always start the server on Render / Local
 app.listen(PORT, "0.0.0.0", () => {

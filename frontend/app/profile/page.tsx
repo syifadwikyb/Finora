@@ -13,6 +13,7 @@ import LanguageSelector from "@/components/profile/LanguageSelector";
 import AboutSection from "@/components/profile/AboutSection";
 import LogoutSection from "@/components/profile/LogoutSection";
 import { useSettings } from "@/lib/settingsContext";
+import NotificationToggle from "@/components/profile/NotificationToggle";
 
 export default function ProfilePage() {
   const { user, loading: authLoading, logout } = useAuth();
@@ -131,8 +132,9 @@ export default function ProfilePage() {
 
           {/* Kolom Kanan: Appearance, Language, About & Logout */}
           <div className="space-y-8">
-            <LanguageSelector />
             <ThemeSelector theme={theme} onThemeChange={handleThemeChange} />
+            <NotificationToggle />
+            <LanguageSelector />
             <AboutSection />
             <LogoutSection onLogout={logout} />
           </div>

@@ -6,8 +6,18 @@ const pool = require("../config/db");
 const router = express.Router();
 
 const MESSAGES = {
-    id: "Sudah catat pengeluaran hari ini?",
-    en: "Have you recorded today's expenses?",
+    id: {
+        title: "Finn nungguin, nih 👋",
+        body: "Sudah catat pengeluaran hari ini? Cuma 1 menit kok!",
+        record: "✍️ Catat sekarang",
+        later: "Nanti",
+    },
+    en: {
+        title: "Finn is waiting 👋",
+        body: "Logged today's expenses yet? It only takes a minute!",
+        record: "✍️ Record now",
+        later: "Later",
+    },
 };
 
 router.post("/device", async (req, res) => {
@@ -51,8 +61,7 @@ async function sendReminders() {
                 fid,
                 data: {
                     title: "Finora",
-                    body: MESSAGES[lang] || MESSAGES.id,
-                    url: "/",
+                    body: (MESSAGES[lang] || MESSAGES.id), url: "/",
                 },
                 webpush: { headers: { Urgency: "high", TTL: "14400" } },
             }))

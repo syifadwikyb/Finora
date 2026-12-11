@@ -14,7 +14,7 @@ self.addEventListener("push", (event) => {
         self.registration.showNotification(data.title || "Finora", {
             body: data.body,
             icon: `${origin}/Finn-icon.jpeg`,
-            image: `${origin}/notif-banner.jpeg`,
+            image: `${origin}/finora_logo.png`,
             vibrate: [100, 50, 100],
             actions: [
                 { action: "record", title: data.record || "Catat sekarang" },

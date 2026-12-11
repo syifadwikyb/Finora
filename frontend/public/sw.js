@@ -3,7 +3,7 @@ self.addEventListener("push", (event) => {
     event.waitUntil(
         self.registration.showNotification(data.title || "Finora", {
             body: data.body,
-            icon: "/finn-icon.jpeg",
+            icon: "/Finn-icon.jpeg",
             badge: "/finora_bg.png",
             image: "/notif-banner.jpeg",
             vibrate: [100, 50, 100],

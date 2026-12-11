@@ -6,19 +6,34 @@ const pool = require("../config/db");
 const router = express.Router();
 
 const MESSAGES = {
-    id: {
-        title: "Finn nungguin, nih 👋",
-        body: "Sudah catat pengeluaran hari ini? Cuma 1 menit kok!",
-        record: "✍️ Catat sekarang",
-        later: "Nanti",
-    },
-    en: {
-        title: "Finn is waiting 👋",
-        body: "Logged today's expenses yet? It only takes a minute!",
-        record: "✍️ Record now",
-        later: "Later",
-    },
+    id: [
+        ["Finn nungguin, nih 👋", "Sudah catat pengeluaran hari ini? Cuma 1 menit kok!"],
+        ["Cek dompet dulu yuk 👛", "Ke mana saja uangmu hari ini?"],
+        ["Jangan sampai lupa 🧾", "Jajan kecil juga dihitung, lho."],
+        ["Pohon keuanganmu menunggu 🌳", "Catat transaksi hari ini, lalu lihat kabarnya."],
+        ["Sebelum rebahan 🌙", "Catat dulu pengeluaranmu, biar tidurnya tenang."],
+    ],
+    en: [
+        ["Finn is waiting 👋", "Logged today's expenses yet? It only takes a minute!"],
+        ["Wallet check 👛", "Where did your money go today?"],
+        ["Don't forget 🧾", "Small snacks count too."],
+        ["Your money tree is waiting 🌳", "Record today's transactions and see how it's doing."],
+        ["Before you relax 🌙", "Log your spending first, then rest easy."],
+    ],
 };
+
+const BUTTONS = {
+    id: { record: "✍️ Catat sekarang", later: "Nanti" },
+    en: { record: "✍️ Record now", later: "Later" },
+};
+
+function buildMessage(lang, name) {
+    const l = MESSAGES[lang] ? lang : "id";
+    const day = Math.floor((Date.now() + 7 * 3600e3) / 86400e3); // hari versi WIB
+    const [title, body] = MESSAGES[l][day % MESSAGES[l].length];
+    const hello = name ? `${l === "en" ? "Hi" : "Hai"} ${name}! ` : "";
+    return { title, body: hello + body, ...BUTTONS[l], url: "/" };
+}
 
 router.post("/device", async (req, res) => {
     const fid = String(req.body?.fid || "");
@@ -52,15 +67,19 @@ router.delete("/device", async (req, res) => {
 });
 
 async function sendReminders() {
-    const { rows } = await pool.query("SELECT fid, lang FROM push_devices");
+    const { rows } = await pool.query(
+        `SELECT d.fid, d.lang, p.username
+     FROM push_devices d
+     LEFT JOIN user_profiles p ON p.user_id = d.user_id`
+    );
     console.log(`[PUSH] perangkat terdaftar: ${rows.length}`);
 
     for (let i = 0; i < rows.length; i += 500) {
         const batch = rows.slice(i, i + 500);
         const result = await getMessaging().sendEach(
-            batch.map(({ fid, lang }) => ({
+            batch.map(({ fid, lang, username }) => ({
                 fid,
-                data: { ...(MESSAGES[lang] || MESSAGES.id), url: "/" },
+                data: buildMessage(lang, username),
                 webpush: { headers: { Urgency: "high", TTL: "14400" } },
             }))
         );

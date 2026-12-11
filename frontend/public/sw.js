@@ -1,11 +1,21 @@
+self.addEventListener("install", () => {
+    self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+    event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener("push", (event) => {
     const data = event.data?.json()?.data ?? {};
+    const origin = self.location.origin;
+
     event.waitUntil(
         self.registration.showNotification(data.title || "Finora", {
             body: data.body,
-            icon: "/Finn-icon.jpeg",
-            badge: "/finora_bg.png",
-            image: "/notif-banner.jpeg",
+            icon: `${origin}/Finn-icon.jpeg`,
+            badge: `${origin}/finora_bg.png`,
+            image: `${origin}/notif-banner.jpeg`,
             vibrate: [100, 50, 100],
             actions: [
                 { action: "record", title: data.record || "Catat sekarang" },

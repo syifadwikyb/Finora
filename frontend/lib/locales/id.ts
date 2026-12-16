@@ -483,6 +483,8 @@ const id = {
     "push.denied": "Izin notifikasi ditolak atau tidak didukung.",
     "push.unsupported": "Browser ini belum mendukung notifikasi.",
     "push.failed": "Gagal memperbarui notifikasi. Coba lagi.",
+
+    offTopic: "Maaf, aku cuma bisa bantu soal keuangan dan Finora.",
 } as const;
 
 export default id;

@@ -109,6 +109,9 @@ const TEXT = {
         accountLabel: (p) => `Akun "${p.name}" (${p.type})`,
         createCategory: (p) => `Buat kategori "${p.name}"${p.account ? ` di akun ${p.account}` : ""}`,
         createAccount: (p) => `Buat akun "${p.name}"${p.type ? ` (${p.type})` : ""}`,
+
+        unknownAction: (p) => `Aksi tidak dikenal: ${p.name}`,
+        offTopic: "Maaf ya, aku nggak bisa bantu yang itu, karena aku Finn, asisten khusus keuangan di Finora. Tugasku cuma seputar catatan uang, saldo, dan tips keuangan."
     },
     en: {
         busy: "The AI server is busy. Please try again shortly.",
@@ -193,6 +196,9 @@ const TEXT = {
         accountLabel: (p) => `Account "${p.name}" (${p.type})`,
         createCategory: (p) => `Create category "${p.name}"${p.account ? ` in account ${p.account}` : ""}`,
         createAccount: (p) => `Create account "${p.name}"${p.type ? ` (${p.type})` : ""}`,
+
+        unknownAction: (p) => `Unknown action: ${p.name}`,
+        offTopic: "Sorry, I can't help with that one, because I'm Finn, Finora's finance assistant. I only handle your money records, balances, and finance tips."
     },
 };
 

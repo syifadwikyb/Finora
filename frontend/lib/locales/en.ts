@@ -485,8 +485,6 @@ const en: Record<keyof typeof id, string> = {
     "push.denied": "Notification permission was denied or isn't supported.",
     "push.unsupported": "This browser doesn't support notifications yet.",
     "push.failed": "Couldn't update notifications. Please try again.",
-
-    offTopic: "Sorry, I can only help with finances and Finora.",
 };
 
 export default en;

@@ -720,6 +720,33 @@ export const deleteSharedWalletTransaction = async (id: string, txId: number) =>
   return res.json();
 };
 
+// ================= PROFILE PHOTO SYNC =================
+export const getProfile = async () => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/profile`);
+  const res = await fetch(url, { headers, cache: "no-store" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to load profile");
+  }
+  return res.json() as Promise<{ success: boolean; data: { user_id: string; username: string | null; photo_url: string | null } }>;
+};
+
+export const updateProfilePhoto = async (photoUrl: string) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/profile/photo`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ user_id, photo_url: photoUrl || null }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to save profile photo");
+  }
+  return res.json();
+};
+
 export const saveProfile = async (username: string) => {
   const headers = await getAuthHeaders();
   const res = await fetch(`${API_URL}/profile`, {

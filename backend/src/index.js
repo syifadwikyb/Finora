@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const swaggerUi = require("swagger-ui-express");
@@ -17,6 +17,7 @@ const calendarRoutes = require("./Calendars/calendarRoute");
 const treeRoutes = require("./Tree/treeRoute");
 const chatRoutes = require("./Chat/chatRoute");
 const workspaceRoutes = require("./Workspaces/workspaceRoute");
+const profileRoutes = require("./Profile/profileRoute");
 const { router: pushRoutes, sendReminders } = require("./Push/push");
 const authMiddleware = require("./middleware/authMiddleware");
 
@@ -88,6 +89,7 @@ app.use("/dashboard", dashboardRoutes);
 app.use("/tree", treeRoutes);
 app.use("/calendar", calendarRoutes);
 app.use("/workspaces", workspaceRoutes);
+app.use("/profile", profileRoutes);
 app.use("/push", pushRoutes);
 
 // Always start the server on Render / Local

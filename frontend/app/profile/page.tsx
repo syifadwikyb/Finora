@@ -13,6 +13,7 @@ import LanguageSelector from "@/components/profile/LanguageSelector";
 import AboutSection from "@/components/profile/AboutSection";
 import LogoutSection from "@/components/profile/LogoutSection";
 import { useSettings } from "@/lib/settingsContext";
+import { getProfile, updateProfilePhoto } from "@/lib/api";
 import NotificationToggle from "@/components/profile/NotificationToggle";
 
 export default function ProfilePage() {
@@ -61,8 +62,24 @@ export default function ProfilePage() {
       // Muat preferensi tema
       const savedTheme = (localStorage.getItem("finora_theme") as "light" | "dark" | "system") || "system";
       setTheme(savedTheme);
+
+      // Sinkronkan foto profil dari server agar tampil di semua perangkat
+      getProfile()
+        .then((res) => {
+          if (res?.data?.photo_url) {
+            setPhotoURL(res.data.photo_url);
+          }
+        })
+        .catch(() => {});
     }
   }, [user]);
+
+  const handlePhotoChange = (newUrl: string) => {
+    setPhotoURL(newUrl);
+    updateProfilePhoto(newUrl).catch((err) => {
+      console.error("Failed to sync profile photo:", err);
+    });
+  };
 
   // Handle Theme Change
   const handleThemeChange = (newTheme: "light" | "dark" | "system") => {
@@ -107,7 +124,7 @@ export default function ProfilePage() {
           displayName={displayName}
           username={username}
           photoURL={photoURL}
-          onPhotoChange={setPhotoURL}
+          onPhotoChange={handlePhotoChange}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertCircle, ArrowRight, ArrowUpDown, X } from "lucide-react";
 import { Account, Category, Transfer } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
+import { useSettings } from "@/lib/settingsContext";
 
 interface TransferModalProps {
     isOpen: boolean;
@@ -15,7 +16,6 @@ interface TransferModalProps {
     loading: boolean;
 }
 
-// Today's date in the user's local time zone (YYYY-MM-DD)
 const localToday = () => {
     const d = new Date();
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -23,8 +23,8 @@ const localToday = () => {
 };
 
 const fieldClass =
-    "w-full px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm";
-const labelClass = "block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1";
+    "w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-xs";
+const labelClass = "block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-xs";
 
 export default function TransferModal({
     isOpen,
@@ -35,6 +35,9 @@ export default function TransferModal({
     onSubmit,
     loading,
 }: TransferModalProps) {
+    const { language, t } = useSettings();
+    const isId = language === "id";
+
     const [fromId, setFromId] = useState("");
     const [toId, setToId] = useState("");
     const [amountDigits, setAmountDigits] = useState("");
@@ -42,7 +45,6 @@ export default function TransferModal({
     const [note, setNote] = useState("");
     const [error, setError] = useState<string | null>(null);
 
-    // Reset the form every time the modal opens
     useEffect(() => {
         if (!isOpen) return;
         setError(null);
@@ -63,18 +65,24 @@ export default function TransferModal({
 
     const accountNameOf = (c?: Category) => {
         if (!c) return "";
-        return accounts.find((a) => a.id === c.account_id)?.name || c.account?.name || "No account";
+        return (
+            accounts.find((a) => a.id === c.account_id)?.name ||
+            c.account?.name ||
+            (isId ? "Tanpa akun" : "No account")
+        );
     };
 
-    // Categories grouped by their account, e.g. "Wallet" and "Bank Mandiri"
     const groups = useMemo(() => {
         const map = new Map<string, Category[]>();
         categories.forEach((c) => {
-            const label = accounts.find((a) => a.id === c.account_id)?.name || c.account?.name || "No account";
+            const label =
+                accounts.find((a) => a.id === c.account_id)?.name ||
+                c.account?.name ||
+                (isId ? "Tanpa akun" : "No account");
             map.set(label, [...(map.get(label) || []), c]);
         });
         return Array.from(map.entries());
-    }, [accounts, categories]);
+    }, [accounts, categories, isId]);
 
     if (!isOpen) return null;
 
@@ -112,19 +120,31 @@ export default function TransferModal({
         setError(null);
 
         if (!fromId || !toId) {
-            setError("Please choose where the money comes from and where it goes.");
+            setError(
+                isId
+                    ? "Pilih kategori asal dan kategori tujuan terlebih dahulu."
+                    : "Please choose where the money comes from and where it goes."
+            );
             return;
         }
         if (fromId === toId) {
-            setError("Source and destination must be different.");
+            setError(
+                isId
+                    ? "Sumber dan tujuan tidak boleh sama."
+                    : "Source and destination must be different."
+            );
             return;
         }
         if (amount <= 0) {
-            setError("Amount must be greater than 0.");
+            setError(isId ? "Nominal harus lebih besar dari 0." : "Amount must be greater than 0.");
             return;
         }
         if (amount > available) {
-            setError(`Insufficient balance in "${fromCategory?.name}". Available: ${formatCurrency(available)}.`);
+            setError(
+                isId
+                    ? `Saldo di "${fromCategory?.name}" tidak cukup. Tersedia: ${formatCurrency(available)}.`
+                    : `Insufficient balance in "${fromCategory?.name}". Available: ${formatCurrency(available)}.`
+            );
             return;
         }
 
@@ -137,7 +157,7 @@ export default function TransferModal({
                 transfer_date: date,
             });
         } catch (err: any) {
-            setError(err.message || "Failed to move money.");
+            setError(err.message || (isId ? "Gagal memindahkan dana." : "Failed to move money."));
         }
     };
 
@@ -147,40 +167,47 @@ export default function TransferModal({
                 <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
                     <div>
                         <h3 className="font-semibold text-lg text-slate-900 dark:text-white">
-                            {initialData ? "Edit Move" : "Move Money"}
+                            {initialData
+                                ? (isId ? "Ubah Pindah Dana" : "Edit Move")
+                                : (isId ? "Pindah Dana" : "Move Money")}
                         </h3>
                         <p className="text-xs text-slate-500">
-                            Move funds between accounts, e.g. from your wallet to your bank
+                            {isId
+                                ? "Pindahkan dana antar kategori atau rekening, misal dari dompet ke bank"
+                                : "Move funds between accounts, e.g. from your wallet to your bank"}
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t("common.close")}
                         className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                     >
                         <X className="w-5 h-5" />
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-4 text-xs">
                     {error && (
-                        <div className="flex items-start gap-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-3 rounded-xl">
+                        <div className="flex items-start gap-2 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 p-3 rounded-xl">
                             <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" />
-                            <p className="text-xs text-rose-700 dark:text-rose-300 font-medium leading-relaxed">{error}</p>
+                            <p className="text-xs text-rose-600 dark:text-rose-400 font-medium leading-relaxed">{error}</p>
                         </div>
                     )}
 
                     {/* From */}
                     <div>
-                        <label className={labelClass}>From</label>
+                        <label className={labelClass}>{isId ? "Dari *" : "From *"}</label>
                         <select value={fromId} onChange={(e) => setFromId(e.target.value)} className={fieldClass}>
-                            <option value="">Select source category</option>
+                            <option value="">{isId ? "-- Pilih kategori asal --" : "-- Select source category --"}</option>
                             {renderOptions(toId)}
                         </select>
                         {fromCategory && (
                             <p className="mt-1 text-[11px] text-slate-500">
-                                Available: <span className="font-semibold">{formatCurrency(available)}</span>
+                                {isId ? "Tersedia:" : "Available:"}{" "}
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                    {formatCurrency(available)}
+                                </span>
                             </p>
                         )}
                     </div>
@@ -190,9 +217,9 @@ export default function TransferModal({
                         <button
                             type="button"
                             onClick={handleSwap}
-                            aria-label="Swap source and destination"
-                            title="Swap"
-                            className="p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-indigo-600 hover:border-indigo-300 transition-colors cursor-pointer"
+                            aria-label={isId ? "Tukar asal dan tujuan" : "Swap source and destination"}
+                            title={isId ? "Tukar" : "Swap"}
+                            className="p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:border-emerald-300 transition-colors cursor-pointer"
                         >
                             <ArrowUpDown className="w-4 h-4" />
                         </button>
@@ -200,16 +227,16 @@ export default function TransferModal({
 
                     {/* To */}
                     <div>
-                        <label className={labelClass}>To</label>
+                        <label className={labelClass}>{isId ? "Ke *" : "To *"}</label>
                         <select value={toId} onChange={(e) => setToId(e.target.value)} className={fieldClass}>
-                            <option value="">Select destination category</option>
+                            <option value="">{isId ? "-- Pilih kategori tujuan --" : "-- Select destination category --"}</option>
                             {renderOptions(fromId)}
                         </select>
                     </div>
 
                     {/* Preview */}
                     {fromCategory && toCategory && (
-                        <div className="flex items-center justify-center gap-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 px-3 py-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+                        <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                             <span className="truncate">{accountNameOf(fromCategory)}</span>
                             <ArrowRight className="w-4 h-4 shrink-0" />
                             <span className="truncate">{accountNameOf(toCategory)}</span>
@@ -219,33 +246,31 @@ export default function TransferModal({
                     {/* Amount */}
                     <div>
                         <div className="flex items-center justify-between">
-                            <label className={labelClass}>Amount</label>
+                            <label className={labelClass}>{t("common.amount")} (Rp) *</label>
                             {fromCategory && available > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => setAmountDigits(String(Math.floor(available)))}
-                                    className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer mb-1"
+                                    className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer mb-1"
                                 >
-                                    Use all
+                                    {isId ? "Gunakan semua" : "Use all"}
                                 </button>
                             )}
                         </div>
-                        <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">Rp</span>
-                            <input
-                                type="text"
-                                inputMode="numeric"
-                                placeholder="0"
-                                value={amount ? amount.toLocaleString("id-ID") : ""}
-                                onChange={(e) => setAmountDigits(e.target.value.replace(/\D/g, ""))}
-                                className={`${fieldClass} pl-10`}
-                            />
-                        </div>
+                        <input
+                            type="text"
+                            inputMode="numeric"
+                            placeholder={isId ? "Contoh: 50.000" : "e.g. 50.000"}
+                            value={amount ? amount.toLocaleString("id-ID") : ""}
+                            onChange={(e) => setAmountDigits(e.target.value.replace(/\D/g, ""))}
+                            className={fieldClass}
+                            required
+                        />
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label className={labelClass}>Date</label>
+                            <label className={labelClass}>{t("common.date")} *</label>
                             <input
                                 type="date"
                                 required
@@ -255,10 +280,10 @@ export default function TransferModal({
                             />
                         </div>
                         <div>
-                            <label className={labelClass}>Note (optional)</label>
+                            <label className={labelClass}>{t("common.notes")}</label>
                             <input
                                 type="text"
-                                placeholder="e.g. Deposit cash to bank"
+                                placeholder={isId ? "Contoh: Setor tunai ke bank" : "e.g. Deposit cash to bank"}
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                                 className={fieldClass}
@@ -266,20 +291,24 @@ export default function TransferModal({
                         </div>
                     </div>
 
-                    <div className="pt-2 flex items-center justify-end gap-3">
+                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                         <button
                             type="button"
                             onClick={onClose}
-                            className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                            className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium cursor-pointer"
                         >
-                            Cancel
+                            {t("common.cancel")}
                         </button>
                         <button
                             type="submit"
                             disabled={loading}
-                            className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-md shadow-indigo-500/25 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                            className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                         >
-                            {loading ? "Saving..." : initialData ? "Update Move" : "Move Money"}
+                            {loading
+                                ? t("common.loading")
+                                : initialData
+                                    ? (isId ? "Perbarui" : "Update Move")
+                                    : (isId ? "Pindah Dana" : "Move Money")}
                         </button>
                     </div>
                 </form>

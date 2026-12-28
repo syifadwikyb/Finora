@@ -772,6 +772,7 @@ const normalizeAction = ({ name, args = {} }) => {
                 name,
                 args: {
                     name: required(toText(args.name), "lbl.categoryName"),
+                    parent_category_name: toText(args.parent_category_name) || undefined,
                     account_name: toText(args.account_name) || undefined,
                 },
             };
@@ -822,7 +823,11 @@ const summarize = ({ name, args }, lang) => {
         case "move_money":
             return `${tx(lang, "move")} ${formatRupiah(args.amount)} · ${args.from_category_name} → ${args.to_category_name} · ${args.date}`;
         case "create_category":
-            return tx(lang, "createCategory", { name: args.name, account: args.account_name });
+            return args.parent_category_name
+                ? (lang === "id"
+                    ? `Buat sub-kategori "${args.name}" di bawah "${args.parent_category_name}"`
+                    : `Create sub-category "${args.name}" under "${args.parent_category_name}"`)
+                : tx(lang, "createCategory", { name: args.name, account: args.account_name });
         case "create_account":
             return tx(lang, "createAccount", { name: args.name, type: args.type });
         case "update_transaction":
@@ -1012,7 +1017,7 @@ Rules:
 - To edit or delete a record, describe the existing record with what the user said (title, amount, date, category, or name) in the match_ fields and put new values in the new_ fields. Never invent IDs. If there is not enough detail to identify one record, ask.
 - Delete only one item per request, and only when the user clearly asks. Categories that still hold money or have moves, and accounts that still have categories, cannot be deleted; the app will explain why.
 - If the user asks why an income cannot be deleted/updated because its funds have already been used (insufficient balance in a category), explain clearly that Finora blocks it to prevent negative category balances, and suggest concrete steps: (1) check and delete/reduce the related expenses or outgoing transfers from that category first, or (2) move funds (Move Money) from another category into that category so the balance is sufficient, then try deleting/updating the income again.
-- Use category names EXACTLY as listed below. Never invent categories. If a category does not exist but the user clearly named it for this transaction, call create_category first and then the transaction in the same reply (the user confirms once). If it is unclear which category they mean, ask.
+- Use category names EXACTLY as listed below. Never invent categories. If a category does not exist but the user clearly named it for this transaction, call create_category first and then the transaction in the same reply (the user confirms once). To create a sub-category under an existing parent category, call create_category with parent_category_name set to the parent category's name. If it is unclear which category they mean, ask.
 - ${mode === "flexible"
             ? "The app is in FLEXIBLE mode: categories are only labels and the money comes from an account. For every expense or income, you MUST set account_name to one of the user's accounts. If the user did not say which account and has exactly one account, use that one. If there are several, ASK which account first."
             : "The app is in ENVELOPE mode: do not set account_name unless the category name exists in several accounts."}
@@ -1207,7 +1212,18 @@ const executeOne = async (userId, { name, args }, mode = "envelope", workspaceId
         }
         case "create_category": {
             const accountId = await resolveAccountId(userId, args.account_name, workspaceId);
-            await categoryService.createCategory({ name: args.name, account_id: accountId, user_id: userId }, workspaceId);
+            let parentId = null;
+            if (args.parent_category_name) {
+                const { rows: parentRows } = await pool.query(
+                    `SELECT id FROM categories WHERE (workspace_id = ${ws(3, 1)} OR user_id IS NULL) AND LOWER(name) = LOWER($2) ORDER BY parent_id IS NOT NULL ASC LIMIT 1`,
+                    [userId, toText(args.parent_category_name), workspaceId]
+                );
+                if (parentRows[0]) parentId = parentRows[0].id;
+            }
+            await categoryService.createCategory(
+                { name: args.name, account_id: accountId, parent_id: parentId, user_id: userId },
+                workspaceId
+            );
             return;
         }
         case "create_account": {
@@ -1361,8 +1377,8 @@ const executeActions = async (userId, rawActions, language = "id", mode = "envel
             results.push({ ok: true, text: summarize(action, lang) });
         } catch (err) {
             results.push({ ok: false, text: `${action ? summarize(action, lang) : raw?.name}: ${localize(err, lang)}` });
-            // Berhenti hanya jika pembuatan kategori/akun gagal, karena aksi berikutnya mungkin bergantung padanya
-            if (action && action.name.startsWith("create_")) break;
+            // Hentikan eksekusi aksi berikutnya jika ada satu aksi yang gagal
+            break;
         }
     }
     return results;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Category } from "@/lib/api";
-import { Edit2, FolderOpen, Tags, Trash2, Landmark, Globe } from "lucide-react";
+import { Edit2, FolderOpen, Tags, Trash2, CornerDownRight } from "lucide-react";
 import { useSettings } from "@/lib/settingsContext";
 
 interface CategoryListProps {
@@ -11,7 +11,8 @@ interface CategoryListProps {
 }
 
 export default function CategoryList({ categories, onEdit, onDelete }: CategoryListProps) {
-  const { t, appMode } = useSettings();
+  const { t, language } = useSettings();
+  const isId = language === "id";
 
   if (categories.length === 0) {
     return (
@@ -23,64 +24,113 @@ export default function CategoryList({ categories, onEdit, onDelete }: CategoryL
           {t("categories.noCategories")}
         </p>
         <p className="text-xs text-slate-400 mt-1">
-          {appMode === "flexible" ? t("categories.emptyDescFlexible") : t("categories.emptyDescEnvelope")}
+          {t("categories.emptyDescFlexible")}
         </p>
       </div>
     );
   }
 
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-      {categories.map((cat) => (
-        <div
-          key={cat.id}
-          className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs hover:shadow-md transition-all flex items-center justify-between group"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Tags className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h4 className="font-semibold text-sm text-slate-900 dark:text-white truncate">{cat.name}</h4>
-              {cat.parent_name && (
-                <span className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 block truncate">
-                  ↳ {cat.parent_name}
-                </span>
-              )}
-              {cat.account ? (
-                <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
-                  <Landmark className="w-3 h-3" />
-                  {cat.account.name}
-                </span>
-              ) : (
-                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded font-medium flex items-center gap-1 mt-0.5">
-                  <Globe className="w-2.5 h-2.5" />
-                  {t("categories.universalBadge")}
-                </span>
-              )}
-            </div>
-          </div>
+  // Kelompokkan kategori utama dan sub-kategorinya
+  const parentIds = new Set(categories.filter((c) => !c.parent_id).map((c) => c.id));
+  const mainCategories = categories.filter((c) => !c.parent_id || !parentIds.has(c.parent_id));
+  const subsByParent = new Map<number, Category[]>();
 
-          <div className="flex items-center gap-1 opacity-90 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-            <button
-              type="button"
-              onClick={() => onEdit(cat)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
-              title={t("categories.editTooltip")}
-            >
-              <Edit2 className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(cat)}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
-              title={t("categories.deleteTooltip")}
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+  for (const cat of categories) {
+    if (cat.parent_id && parentIds.has(cat.parent_id)) {
+      const list = subsByParent.get(cat.parent_id) || [];
+      list.push(cat);
+      subsByParent.set(cat.parent_id, list);
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {mainCategories.map((cat) => {
+        const subs = subsByParent.get(cat.id) || [];
+        return (
+          <div
+            key={cat.id}
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs hover:shadow-md transition-all flex flex-col gap-3"
+          >
+            {/* Kategori Utama */}
+            <div className="flex items-center justify-between gap-2 group">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <Tags className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="font-bold text-sm text-slate-900 dark:text-white truncate">{cat.name}</h4>
+                  <span className="text-[11px] text-slate-400 font-medium">
+                    {subs.length > 0
+                      ? isId
+                        ? `${subs.length} sub-kategori`
+                        : `${subs.length} sub-categories`
+                      : isId
+                        ? "Kategori Utama"
+                        : "Main Category"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onEdit(cat)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                  title={t("categories.editTooltip")}
+                >
+                  <Edit2 className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(cat)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                  title={t("categories.deleteTooltip")}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Daftar Sub-Kategori */}
+            {subs.length > 0 && (
+              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                {subs.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CornerDownRight className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                        {sub.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(sub)}
+                        className="p-1 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition-colors cursor-pointer"
+                        title={t("categories.editTooltip")}
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(sub)}
+                        className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        title={t("categories.deleteTooltip")}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

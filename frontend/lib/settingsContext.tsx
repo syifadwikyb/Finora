@@ -21,7 +21,7 @@ const SettingsContext = createContext<SettingsContextType | undefined>(undefined
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("id");
-  const [appMode, setAppModeState] = useState<AppMode>("envelope");
+  const appMode: AppMode = "flexible";
   const [hideAmounts, setHideAmounts] = useState(false);
 
   // Harus diset saat render, supaya komponen anak langsung memakai nilai terbaru
@@ -32,11 +32,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       const savedLang = localStorage.getItem("finora_language") as Language;
       if (savedLang === "en" || savedLang === "id") {
         setLanguageState(savedLang);
-      }
-
-      const savedMode = localStorage.getItem("finora_app_mode") as AppMode;
-      if (savedMode === "envelope" || savedMode === "flexible") {
-        setAppModeState(savedMode);
       }
 
       setHideAmounts(localStorage.getItem("finora_hide_amounts") === "1");
@@ -52,11 +47,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     } catch (e) { }
   };
 
-  const setAppMode = (mode: AppMode) => {
-    setAppModeState(mode);
-    try {
-      localStorage.setItem("finora_app_mode", mode);
-    } catch (e) { }
+  const setAppMode = (_mode: AppMode) => {
+    // Mode selalu bebas (flexible)
   };
 
   const toggleHideAmounts = () => {
@@ -85,7 +77,7 @@ export function useSettings() {
     return {
       language: "id" as Language,
       setLanguage: () => { },
-      appMode: "envelope" as AppMode,
+      appMode: "flexible" as AppMode,
       setAppMode: () => { },
       hideAmounts: false,
       toggleHideAmounts: () => { },

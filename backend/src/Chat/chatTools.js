@@ -86,11 +86,15 @@ const functionDeclarations = [
     },
     {
         name: "create_category",
-        description: "Create a new category, optionally in a specific account.",
+        description: "Create a new main category or a sub-category under an existing parent category.",
         parameters: {
             type: Type.OBJECT,
             properties: {
-                name: { type: Type.STRING, description: "Name of the new category." },
+                name: { type: Type.STRING, description: "Name of the new category or sub-category." },
+                parent_category_name: {
+                    type: Type.STRING,
+                    description: "Optional name of the existing parent category if creating a sub-category.",
+                },
                 account_name: { type: Type.STRING, description: "Target account name (optional)." },
             },
             required: ["name"],

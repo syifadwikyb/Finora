@@ -1,5 +1,20 @@
 const pool = require("../config/db");
 
+let parentColReady = false;
+const ensureParentColumn = async () => {
+  if (parentColReady) return;
+  try {
+    await pool.query(`
+      ALTER TABLE categories ADD COLUMN IF NOT EXISTS parent_id integer REFERENCES categories(id) ON DELETE SET NULL;
+      CREATE INDEX IF NOT EXISTS idx_categories_parent_id ON categories (parent_id);
+    `);
+    parentColReady = true;
+  } catch (e) {
+    // Abaikan jika user DB tidak punya izin ALTER (migrasi sudah dijalankan manual)
+    parentColReady = true;
+  }
+};
+
 // w = nomor parameter workspaceId (boleh null), u = nomor parameter userId
 // Jika workspaceId null -> pakai workspace pribadi milik user.
 const ws = (w, u) =>
@@ -10,6 +25,8 @@ const BASE_SELECT = `
     c.id,
     c.name,
     c.account_id,
+    c.parent_id,
+    pc.name AS parent_name,
     c.current_balance::numeric,
     c.user_id,
     c.workspace_id,
@@ -25,19 +42,22 @@ const BASE_SELECT = `
     END as account
   FROM categories c
   LEFT JOIN accounts a ON c.account_id = a.id
+  LEFT JOIN categories pc ON c.parent_id = pc.id
 `;
 
 const findAllCategories = async (userId, workspaceId = null) => {
+  await ensureParentColumn();
   const query = `
     ${BASE_SELECT}
     WHERE c.workspace_id = ${ws(2, 1)} OR c.user_id IS NULL
-    ORDER BY c.id ASC
+    ORDER BY COALESCE(c.parent_id, c.id) ASC, c.parent_id IS NOT NULL ASC, c.id ASC
   `;
   const { rows } = await pool.query(query, [userId || "", workspaceId]);
   return rows;
 };
 
 const findCategoryById = async (id, userId, client = pool, workspaceId = null) => {
+  await ensureParentColumn();
   const query = `
     ${BASE_SELECT}
     WHERE c.id = $1 AND (c.workspace_id = ${ws(3, 2)} OR c.user_id IS NULL)
@@ -47,16 +67,17 @@ const findCategoryById = async (id, userId, client = pool, workspaceId = null) =
 };
 
 const createCategory = async (categoryData, workspaceId = null) => {
-  // $2 (user_id) dan $6 (untuk cari workspace pribadi) dipisah agar tipe parameter tidak bentrok
+  await ensureParentColumn();
   const query = `
-    INSERT INTO categories (name, user_id, account_id, current_balance, workspace_id)
-    VALUES ($1, $2, $3, $4, ${ws(5, 6)})
+    INSERT INTO categories (name, user_id, account_id, parent_id, current_balance, workspace_id)
+    VALUES ($1, $2, $3, $4, $5, ${ws(6, 7)})
     RETURNING *
   `;
   const { rows } = await pool.query(query, [
     categoryData.name,
     categoryData.user_id || null,
     categoryData.account_id || null,
+    categoryData.parent_id || null,
     categoryData.current_balance || 0,
     workspaceId,
     categoryData.user_id || null,
@@ -65,19 +86,23 @@ const createCategory = async (categoryData, workspaceId = null) => {
 };
 
 const updateCategory = async (id, userId, categoryData, workspaceId = null) => {
-  // account_id hanya diubah jika memang dikirim (PATCH tidak menghapus akun)
+  await ensureParentColumn();
   const hasAccount = categoryData.account_id !== undefined;
+  const hasParent = categoryData.parent_id !== undefined;
   const query = `
     UPDATE categories
     SET name = COALESCE($1, name),
-        account_id = CASE WHEN $2::boolean THEN $3 ELSE account_id END
-    WHERE id = $4 AND workspace_id = ${ws(6, 5)}
+        account_id = CASE WHEN $2::boolean THEN $3 ELSE account_id END,
+        parent_id = CASE WHEN $4::boolean THEN $5 ELSE parent_id END
+    WHERE id = $6 AND workspace_id = ${ws(8, 7)}
     RETURNING *
   `;
   const { rows } = await pool.query(query, [
     categoryData.name ?? null,
     hasAccount,
     hasAccount ? categoryData.account_id : null,
+    hasParent,
+    hasParent ? categoryData.parent_id : null,
     id,
     userId || "",
     workspaceId,

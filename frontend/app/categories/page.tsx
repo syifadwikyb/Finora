@@ -23,6 +23,7 @@ export default function CategoriesPage() {
   const [error, setError] = useState<string | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formMode, setFormMode] = useState<"category" | "subcategory">("category");
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
 
@@ -67,17 +68,19 @@ export default function CategoriesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading]);
 
-  const handleOpenAdd = () => {
+  const handleOpenAdd = (mode: "category" | "subcategory" = "category") => {
     setSelectedCategory(null);
+    setFormMode(mode);
     setIsModalOpen(true);
   };
 
   const handleOpenEdit = (cat: Category) => {
     setSelectedCategory(cat);
+    setFormMode(cat.parent_id ? "subcategory" : "category");
     setIsModalOpen(true);
   };
 
-  const handleSaveCategory = async (data: { name: string; account_id?: number | null }) => {
+  const handleSaveCategory = async (data: { name: string; account_id?: number | null; parent_id?: number | null }) => {
     setModalLoading(true);
     try {
       if (selectedCategory) {
@@ -156,16 +159,28 @@ export default function CategoriesPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleOpenAdd}
-            className="group self-start sm:self-auto inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
-          >
-            <span className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-              <FolderPlus className="w-4 h-4 text-white" />
-            </span>
-            {t("categories.addCategory")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => handleOpenAdd("category")}
+              className="group inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <FolderPlus className="w-4 h-4 text-white" />
+              </span>
+              {t("categories.addCategory")}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenAdd("subcategory")}
+              className="group inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold active:scale-95 transition-all cursor-pointer"
+            >
+              <span className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                <FolderPlus className="w-4 h-4" />
+              </span>
+              Tambah Sub-Kategori
+            </button>
+          </div>
         </div>
 
         {loading ? (
@@ -204,6 +219,8 @@ export default function CategoriesPage() {
         onClose={() => setIsModalOpen(false)}
         initialData={selectedCategory}
         accounts={accounts}
+        categories={categories}
+        defaultMode={formMode}
         onSubmit={handleSaveCategory}
         loading={modalLoading}
       />

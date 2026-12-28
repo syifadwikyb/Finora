@@ -8,7 +8,6 @@ import ProfileHeader from "@/components/profile/ProfileHeader";
 import EditProfileForm from "@/components/profile/EditProfileForm";
 import SecuritySection from "@/components/profile/SecuritySection";
 import ThemeSelector from "@/components/profile/ThemeSelector";
-import ModeSelector from "@/components/profile/ModeSelector";
 import LanguageSelector from "@/components/profile/LanguageSelector";
 import AboutSection from "@/components/profile/AboutSection";
 import LogoutSection from "@/components/profile/LogoutSection";
@@ -128,10 +127,8 @@ export default function ProfilePage() {
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Kolom Kiri & Tengah: Form Profil & Mode & Keamanan */}
+          {/* Kolom Kiri & Tengah: Form Profil & Keamanan */}
           <div className="lg:col-span-2 space-y-8">
-            <ModeSelector />
-
             <EditProfileForm
               user={user}
               displayName={displayName}

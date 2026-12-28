@@ -18,6 +18,7 @@ const treeRoutes = require("./Tree/treeRoute");
 const chatRoutes = require("./Chat/chatRoute");
 const workspaceRoutes = require("./Workspaces/workspaceRoute");
 const profileRoutes = require("./Profile/profileRoute");
+const inboundRoutes = require("./Inbound/inboundRoute");
 const { router: pushRoutes, sendReminders } = require("./Push/push");
 const authMiddleware = require("./middleware/authMiddleware");
 
@@ -62,6 +63,9 @@ app.post("/cron/reminder", (req, res) => {
   res.sendStatus(202);
   sendReminders().catch((err) => console.error("[PUSH]", err.message));
 });
+
+// Webhook Inbound Email (Resend) — sebelum authMiddleware
+app.use("/inbound", inboundRoutes);
 
 app.use(authMiddleware);
 

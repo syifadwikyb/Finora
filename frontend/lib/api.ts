@@ -16,6 +16,8 @@ export interface Category {
   id: number;
   name: string;
   account_id?: number | null;
+  parent_id?: number | null;
+  parent_name?: string | null;
   current_balance?: number;
   account?: {
     id: number;

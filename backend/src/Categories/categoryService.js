@@ -33,6 +33,7 @@ const createCategory = async (data, workspaceId = null) => {
   }
 
   const accountId = data.account_id ? Number(data.account_id) : null;
+  const parentId = data.parent_id ? Number(data.parent_id) : null;
   await assertAccountAllowed(accountId, data.user_id, workspaceId);
 
   return await categoryRepository.createCategory(
@@ -40,6 +41,7 @@ const createCategory = async (data, workspaceId = null) => {
       name: data.name.trim(),
       user_id: data.user_id || null,
       account_id: accountId,
+      parent_id: parentId,
     },
     workspaceId
   );
@@ -61,7 +63,11 @@ const updateCategory = async (id, userId, data, workspaceId = null) => {
   const categoryData = {
     name: data.name ? data.name.trim() : undefined,
     account_id: data.account_id !== undefined ? (data.account_id ? Number(data.account_id) : null) : undefined,
+    parent_id: data.parent_id !== undefined ? (data.parent_id ? Number(data.parent_id) : null) : undefined,
   };
+  if (categoryData.parent_id !== undefined && Number(categoryData.parent_id) === Number(id)) {
+    throw httpError("Category cannot be its own parent", 400);
+  }
 
   if (categoryData.account_id) await assertAccountAllowed(categoryData.account_id, userId, workspaceId);
 

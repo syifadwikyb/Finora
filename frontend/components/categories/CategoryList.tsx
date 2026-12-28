@@ -42,6 +42,11 @@ export default function CategoryList({ categories, onEdit, onDelete }: CategoryL
             </div>
             <div className="min-w-0">
               <h4 className="font-semibold text-sm text-slate-900 dark:text-white truncate">{cat.name}</h4>
+              {cat.parent_name && (
+                <span className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 block truncate">
+                  ↳ {cat.parent_name}
+                </span>
+              )}
               {cat.account ? (
                 <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
                   <Landmark className="w-3 h-3" />

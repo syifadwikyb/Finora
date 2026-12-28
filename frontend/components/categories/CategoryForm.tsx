@@ -127,18 +127,24 @@ export default function CategoryForm({
             />
           </div>
 
-          {(defaultMode === "subcategory" || Boolean(initialData?.parent_id)) && (
+          {(defaultMode === "subcategory" || Boolean(initialData)) && (
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                {isId ? "Kategori Induk *" : "Parent Category *"}
+                {defaultMode === "subcategory" && !initialData
+                  ? (isId ? "Kategori Induk *" : "Parent Category *")
+                  : (isId ? "Kategori Induk (Opsional)" : "Parent Category (Optional)")}
               </label>
               <select
                 value={parentId}
                 onChange={(e) => setParentId(e.target.value)}
                 className={fieldClass}
-                required
+                required={defaultMode === "subcategory" && !initialData}
               >
-                <option value="">{isId ? "-- Pilih Kategori Induk --" : "-- Select Parent Category --"}</option>
+                <option value="">
+                  {defaultMode === "subcategory" && !initialData
+                    ? (isId ? "-- Pilih Kategori Induk --" : "-- Select Parent Category --")
+                    : (isId ? "-- Kategori Utama (Tanpa Induk) --" : "-- Main Category (No Parent) --")}
+                </option>
                 {parentOptions.map((cat) => (
                   <option key={cat.id} value={cat.id}>
                     {cat.name}

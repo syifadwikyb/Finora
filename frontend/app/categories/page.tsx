@@ -159,26 +159,22 @@ export default function CategoriesPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => handleOpenAdd("category")}
-              className="group inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-md shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
+              className="group inline-flex items-center justify-center gap-2 px-3 py-2.5 sm:pl-2.5 sm:pr-5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold active:scale-95 transition-all cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <FolderPlus className="w-4 h-4 text-white" />
-              </span>
-              {t("categories.addCategory")}
+              <FolderPlus className="w-4 h-4 text-white shrink-0" />
+              <span className="truncate">{t("categories.addCategory")}</span>
             </button>
             <button
               type="button"
               onClick={() => handleOpenAdd("subcategory")}
-              className="group inline-flex items-center gap-2.5 pl-2.5 pr-5 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-bold active:scale-95 transition-all cursor-pointer"
+              className="group inline-flex items-center justify-center gap-2 px-3 py-2.5 sm:pl-2.5 sm:pr-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-semibold active:scale-95 transition-all cursor-pointer"
             >
-              <span className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                <FolderPlus className="w-4 h-4" />
-              </span>
-              Tambah Sub-Kategori
+              <FolderPlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span className="truncate">Sub-Kategori</span>
             </button>
           </div>
         </div>

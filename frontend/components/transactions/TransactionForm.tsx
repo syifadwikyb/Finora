@@ -92,8 +92,8 @@ export default function TransactionForm({
       setTitle("");
       setAmount("");
       setType(defaultType);
-      setCategoryId(categories.length > 0 ? String(categories[0].id) : "");
-      setAccountId(accounts.length > 0 ? String(accounts[0].id) : "");
+      setCategoryId("");
+      setAccountId("");
       setDescription("");
       setTransactionDate(today);
       setAllocations([]);
@@ -289,11 +289,30 @@ export default function TransactionForm({
             <option value="" disabled>
               -- {t("categories.title")} --
             </option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name} {appMode === "envelope" && cat.account ? `(${cat.account.name})` : ""}
-              </option>
-            ))}
+            {(() => {
+              const subs = categories.filter((c) => Boolean(c.parent_id));
+              if (subs.length === 0) {
+                return categories.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ));
+              }
+              const grouped = new Map<string, Category[]>();
+              subs.forEach((s) => {
+                const parentLabel = s.parent_name || "Lainnya";
+                grouped.set(parentLabel, [...(grouped.get(parentLabel) || []), s]);
+              });
+              return Array.from(grouped.entries()).map(([parentName, items]) => (
+                <optgroup key={parentName} label={parentName}>
+                  {items.map((sub) => (
+                    <option key={sub.id} value={sub.id}>
+                      {parentName} → {sub.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ));
+            })()}
           </select>
         </div>
       </div>

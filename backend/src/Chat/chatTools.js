@@ -116,6 +116,23 @@ const functionDeclarations = [
         },
     },
     {
+        name: "create_plan",
+        description: "Create a financial plan (planned income or planned expense) for next month or a future date.",
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                title: { type: Type.STRING, description: "Short title of the planned item, e.g. Bayar Kos." },
+                type: { type: Type.STRING, description: "Either 'income' or 'expense'." },
+                amount: amountProp,
+                plan_date: { type: Type.STRING, description: "Planned date as YYYY-MM-DD." },
+                category_name: categoryProp,
+                account_name: accountProp,
+                note: { type: Type.STRING, description: "Optional note." },
+            },
+            required: ["title", "type", "amount", "plan_date"],
+        },
+    },
+    {
         name: "update_transaction",
         description:
             "Edit an existing transaction. Describe the existing one with the match_ fields and give the new values in the new_ fields.",

@@ -4,6 +4,7 @@ const transactionService = require("../Transactions/transactionService");
 const transferService = require("../Transfer/transferService");
 const categoryService = require("../Categories/categoryService");
 const accountService = require("../Accounts/accountService");
+const planningService = require("../Planning/planningService");
 const { functionDeclarations } = require("./chatTools");
 const treeService = require("../Tree/treeService");
 
@@ -784,6 +785,19 @@ const normalizeAction = ({ name, args = {} }) => {
                     type: toText(args.type, 30) || undefined,
                 },
             };
+        case "create_plan":
+            return {
+                name,
+                args: {
+                    title: required(toText(args.title), "lbl.title"),
+                    type: ["income", "expense"].includes(args.type) ? args.type : "expense",
+                    amount: toAmount(args.amount),
+                    plan_date: requireDate(args.plan_date),
+                    category_name: toText(args.category_name) || undefined,
+                    account_name: toText(args.account_name) || undefined,
+                    note: toText(args.note, 300) || undefined,
+                },
+            };
         case "delete_transaction":
         case "delete_move":
         case "delete_category":
@@ -830,6 +844,8 @@ const summarize = ({ name, args }, lang) => {
                 : tx(lang, "createCategory", { name: args.name, account: args.account_name });
         case "create_account":
             return tx(lang, "createAccount", { name: args.name, type: args.type });
+        case "create_plan":
+            return `${args.plan_date}\t| ${args.type === "income" ? (lang === "id" ? "Masuk" : "Income") : (lang === "id" ? "Keluar" : "Expense")}\t| ${args.title}\t| ${formatRupiah(args.amount)}`;
         case "update_transaction":
         case "delete_transaction":
         case "update_move":
@@ -1011,7 +1027,8 @@ ${nameLine}
 - IMPORTANT: sarcasm never replaces the task. Even when you tease, you MUST still call the function to record it. Always include a short text comment together with the function call.
 
 Rules:
-- Use the available functions to record income, record expenses, move money, create categories, create accounts, or edit and delete transactions, moves, categories, and accounts. Actions are only saved after the user confirms.
+- Use the available functions to record income, record expenses, move money, create categories, create accounts, create financial plans (create_plan) for next month or future dates, or edit and delete transactions, moves, categories, and accounts. Actions are only saved after the user confirms.
+- When the user asks to plan next month or future expenses/income, call create_plan for each item with the exact YYYY-MM-DD date, and present a neat, aligned summary (using spaces/tabs) showing Date | Type | Title | Amount, then ask clearly: "Apakah Anda ingin menerapkan rencana ini sekarang?" (or in English if the user wrote in English).
 - Accounts are places that hold money (bank, cash, e-wallet). Categories and sub-categories are universal labels across all accounts; you do not need to link categories to an account.
 - Users can search transactions by title, category, or sub-category.
 - To edit or delete a record, describe the existing record with what the user said (title, amount, date, category, or name) in the match_ fields and put new values in the new_ fields. Never invent IDs. If there is not enough detail to identify one record, ask.
@@ -1234,6 +1251,27 @@ const executeOne = async (userId, { name, args }, mode = "envelope", workspaceId
             if (rows.length > 0) throw fail(400, "accExists", { name: args.name });
 
             await accountService.createAccount({ name: args.name, type: args.type, user_id: userId }, workspaceId);
+            return;
+        }
+        case "create_plan": {
+            let categoryId = null;
+            if (args.category_name) {
+                const { rows: catRows } = await pool.query(
+                    `SELECT id FROM categories WHERE (workspace_id = ${ws(3, 1)} OR user_id IS NULL) AND LOWER(name) = LOWER($2) LIMIT 1`,
+                    [userId, toText(args.category_name), workspaceId]
+                );
+                if (catRows[0]) categoryId = catRows[0].id;
+            }
+            const accountId = await resolveAccountId(userId, args.account_name, workspaceId);
+            await planningService.createPlan(userId, {
+                title: args.title,
+                type: args.type,
+                amount: args.amount,
+                plan_date: args.plan_date,
+                category_id: categoryId,
+                account_id: accountId,
+                note: args.note,
+            });
             return;
         }
         case "delete_transaction": {

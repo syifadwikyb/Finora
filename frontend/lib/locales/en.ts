@@ -12,6 +12,7 @@ const en: Record<keyof typeof id, string> = {
     "nav.list": "List",
     "nav.wallets": "Wallets",
     "nav.home": "Home",
+    "nav.planning": "Planning",
 
     // Common
     "common.appTitle": "Finora",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { ChevronLeft, ChevronRight, AlertCircle, RefreshCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, AlertCircle, RefreshCw, CalendarDays, TrendingUp, TrendingDown, Wallet } from "lucide-react";
 import { useSettings } from "@/lib/settingsContext";
 import { useOnDataChanged } from "@/lib/dataEvents";
 import { formatCurrency } from "@/lib/utils";
@@ -110,54 +110,77 @@ export default function CalendarView() {
     return (
         <div className="space-y-6">
             {/* Navigasi bulan */}
-            <div className="flex items-center justify-between">
-                <button
-                    type="button"
-                    onClick={() => changeMonth(-1)}
-                    aria-label={t("hist.prev")}
-                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                    <ChevronLeft className="w-5 h-5" />
-                </button>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white capitalize">{monthLabel}</h2>
-                <button
-                    type="button"
-                    onClick={() => changeMonth(1)}
-                    aria-label={t("hist.next")}
-                    className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                >
-                    <ChevronRight className="w-5 h-5" />
-                </button>
+            <div className="flex items-center justify-between bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center">
+                        <CalendarDays className="w-5 h-5" />
+                    </div>
+                    <div>
+                        <h2 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white capitalize">
+                            {monthLabel}
+                        </h2>
+                        <p className="text-[11px] text-slate-400">
+                            {language === "id" ? "Klik tanggal pada kalender untuk melihat detail transaksi" : "Tap any date to view transaction details"}
+                        </p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        onClick={() => changeMonth(-1)}
+                        aria-label={t("hist.prev")}
+                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                        <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => changeMonth(1)}
+                        aria-label={t("hist.next")}
+                        className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                        <ChevronRight className="w-4 h-4" />
+                    </button>
+                </div>
             </div>
 
             {/* Ringkasan bulan */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-2xl p-4 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-                        {t("hist.income")}
-                    </p>
-                    <p className="text-lg font-extrabold text-emerald-700 dark:text-emerald-300 mt-1">
-                        {formatCurrency(data?.totalIncome || 0)}
-                    </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <span className="text-xs text-slate-400 font-medium">{t("hist.income")}</span>
+                        <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
+                            {formatCurrency(data?.totalIncome || 0)}
+                        </p>
+                    </div>
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center">
+                        <TrendingUp className="w-5 h-5" />
+                    </div>
                 </div>
-                <div className="rounded-2xl p-4 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-                        {t("hist.expense")}
-                    </p>
-                    <p className="text-lg font-extrabold text-rose-700 dark:text-rose-300 mt-1">
-                        {formatCurrency(data?.totalExpense || 0)}
-                    </p>
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <span className="text-xs text-slate-400 font-medium">{t("hist.expense")}</span>
+                        <p className="text-lg font-extrabold text-rose-600 dark:text-rose-400 mt-1">
+                            {formatCurrency(data?.totalExpense || 0)}
+                        </p>
+                    </div>
+                    <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 flex items-center justify-center">
+                        <TrendingDown className="w-5 h-5" />
+                    </div>
                 </div>
-                <div className="rounded-2xl p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        {t("hist.net")}
-                    </p>
-                    <p
-                        className={`text-lg font-extrabold mt-1 ${(data?.net || 0) < 0 ? "text-rose-600" : "text-slate-900 dark:text-white"
-                            }`}
-                    >
-                        {formatCurrency(data?.net || 0)}
-                    </p>
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <span className="text-xs text-slate-400 font-medium">{t("hist.net")}</span>
+                        <p
+                            className={`text-lg font-extrabold mt-1 ${(data?.net || 0) < 0 ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-white"
+                                }`}
+                        >
+                            {formatCurrency(data?.net || 0)}
+                        </p>
+                    </div>
+                    <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 flex items-center justify-center">
+                        <Wallet className="w-5 h-5" />
+                    </div>
                 </div>
             </div>
 

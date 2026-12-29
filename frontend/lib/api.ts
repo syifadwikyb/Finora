@@ -749,6 +749,101 @@ export const updateProfilePhoto = async (photoUrl: string) => {
   return res.json();
 };
 
+// ================= PLANNING (KALENDER RENCANA) =================
+export interface FinancialPlan {
+  id: number;
+  user_id: string;
+  title: string;
+  type: "income" | "expense";
+  amount: number;
+  category_id?: number | null;
+  account_id?: number | null;
+  plan_date: string;
+  note?: string | null;
+  category_name?: string | null;
+  account_name?: string | null;
+}
+
+export interface MonthlyPlanResponse {
+  year: number;
+  month: number;
+  plannedIncome: number;
+  plannedExpense: number;
+  remaining: number;
+  plans: FinancialPlan[];
+}
+
+export const getMonthlyPlans = async (year: number, month: number) => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/planning?year=${year}&month=${month}`);
+  const res = await fetch(url, { headers, cache: "no-store" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to load plans");
+  }
+  return res.json() as Promise<{ success: boolean; data: MonthlyPlanResponse }>;
+};
+
+export const createPlan = async (payload: {
+  title: string;
+  type: "income" | "expense";
+  amount: number;
+  plan_date: string;
+  category_id?: number | null;
+  account_id?: number | null;
+  note?: string | null;
+}) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/planning`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ...payload, user_id }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to create plan");
+  }
+  return res.json() as Promise<{ success: boolean; data: FinancialPlan }>;
+};
+
+export const updatePlan = async (
+  id: number,
+  payload: Partial<{
+    title: string;
+    type: "income" | "expense";
+    amount: number;
+    plan_date: string;
+    category_id: number | null;
+    account_id: number | null;
+    note: string | null;
+  }>
+) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/planning/${id}`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ ...payload, user_id }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to update plan");
+  }
+  return res.json() as Promise<{ success: boolean; data: FinancialPlan }>;
+};
+
+export const deletePlan = async (id: number) => {
+  const headers = await getAuthHeaders();
+  const url = await withUserId(`${API_URL}/planning/${id}`);
+  const res = await fetch(url, { method: "DELETE", headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to delete plan");
+  }
+  return res.json();
+};
+
 export const saveProfile = async (username: string) => {
   const headers = await getAuthHeaders();
   const res = await fetch(`${API_URL}/profile`, {

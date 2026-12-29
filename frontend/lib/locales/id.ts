@@ -10,6 +10,7 @@ const id = {
     "nav.list": "Daftar",
     "nav.wallets": "Dompet",
     "nav.home": "Beranda",
+    "nav.planning": "Rencana",
 
     // Common
     "common.appTitle": "Finora",

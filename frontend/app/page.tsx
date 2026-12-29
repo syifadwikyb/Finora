@@ -57,6 +57,7 @@ export default function DashboardPage() {
 
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
   const [transferLoading, setTransferLoading] = useState(false);
+  const [summaryScope, setSummaryScope] = useState<string>("all");
 
   // Toast message
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -139,21 +140,21 @@ export default function DashboardPage() {
       label: t("dashboard.quickAddIncome"),
       icon: PlusCircle,
       onClick: () => handleOpenTransaction("income"),
-      color: "from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 shadow-emerald-500/25",
+      color: "bg-emerald-700 hover:bg-emerald-800 text-white",
     },
     {
       key: "expense",
       label: t("dashboard.quickAddExpense"),
       icon: MinusCircle,
       onClick: () => handleOpenTransaction("expense"),
-      color: "from-rose-600 to-rose-500 hover:from-rose-700 hover:to-rose-600 shadow-rose-500/25",
+      color: "bg-rose-600 hover:bg-rose-700 text-white",
     },
     {
       key: "transfer",
       label: t("dashboard.quickMoveMoney"),
       icon: ArrowLeftRight,
       onClick: () => setIsTransferModalOpen(true),
-      color: "from-indigo-600 to-indigo-500 hover:from-indigo-700 hover:to-indigo-600 shadow-indigo-500/25",
+      color: "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800",
     },
   ];
 
@@ -226,37 +227,68 @@ export default function DashboardPage() {
             </button>
           </div>
         ) : data ? (
-          <section aria-label="Summary" className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
-            <div className="col-span-2 lg:col-span-1">
-              <SummaryCard title={t("dashboard.totalBalance")} amount={getCashBalance(data)} type="balance" />
+          <section aria-label="Summary" className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {language === "id" ? "Ringkasan Keuangan" : "Financial Summary"}
+              </span>
+              <select
+                value={summaryScope}
+                onChange={(e) => setSummaryScope(e.target.value)}
+                aria-label={language === "id" ? "Periode Ringkasan" : "Summary Period"}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 cursor-pointer"
+              >
+                <option value="all">{language === "id" ? "Keseluruhan" : "All Time"}</option>
+                {(data.monthlySummary || []).map((m) => {
+                  const [yr, mo] = m.month.split("-").map(Number);
+                  const label = new Date(yr, mo - 1, 1).toLocaleDateString(
+                    language === "id" ? "id-ID" : "en-US",
+                    { month: "long", year: "numeric" }
+                  );
+                  return (
+                    <option key={m.month} value={m.month}>
+                      {label}
+                    </option>
+                  );
+                })}
+              </select>
             </div>
-            <SummaryCard title={t("dashboard.totalIncome")} amount={data.totalIncome} type="income" />
-            <SummaryCard title={t("dashboard.totalExpense")} amount={data.totalExpense} type="expense" />
+
+            {(() => {
+              const selectedMonth =
+                summaryScope === "all"
+                  ? null
+                  : (data.monthlySummary || []).find((m) => m.month === summaryScope) || null;
+              const balanceVal = selectedMonth ? selectedMonth.balance : getCashBalance(data);
+              const incomeVal = selectedMonth ? selectedMonth.income : data.totalIncome;
+              const expenseVal = selectedMonth ? selectedMonth.expense : data.totalExpense;
+
+              return (
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
+                  <div className="col-span-2 lg:col-span-1">
+                    <SummaryCard title={t("dashboard.totalBalance")} amount={balanceVal} type="balance" />
+                  </div>
+                  <SummaryCard title={t("dashboard.totalIncome")} amount={incomeVal} type="income" />
+                  <SummaryCard title={t("dashboard.totalExpense")} amount={expenseVal} type="expense" />
+                </div>
+              );
+            })()}
           </section>
         ) : null}
 
-        {/* ================= QUICK ACTIONS (tepat di bawah Income & Expenses) ================= */}
-        <section aria-label="Quick Actions" className="space-y-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">
-            {t("dashboard.quickActions")}
-          </h2>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            {quickActions.map(({ key, label, icon: Icon, onClick, color }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={onClick}
-                className={`flex flex-col lg:flex-row items-center justify-center gap-2 lg:gap-3 px-2 py-3.5 lg:px-4 rounded-2xl bg-gradient-to-br text-white shadow-md active:scale-95 transition-all group cursor-pointer ${color}`}
-              >
-                <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                  <Icon className="w-5 h-5 text-white" />
-                </div>
-                <span className="text-xs lg:text-sm font-bold leading-tight text-center whitespace-nowrap">
-                  {label}
-                </span>
-              </button>
-            ))}
-          </div>
+        {/* ================= QUICK ACTIONS ================= */}
+        <section aria-label="Quick Actions" className="grid grid-cols-3 gap-2 sm:gap-3">
+          {quickActions.map(({ key, label, icon: Icon, onClick, color }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={onClick}
+              className={`flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl font-semibold text-xs sm:text-sm transition-colors active:scale-[0.98] cursor-pointer ${color}`}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          ))}
         </section>
 
         {/* ================= REST OF CONTENT ================= */}
@@ -366,6 +398,67 @@ export default function DashboardPage() {
                 <ExpenseOverview expenseOverview={data.expenseOverview} />
               </div>
             </div>
+
+            {/* Saldo Per Bulan */}
+            {data.monthlySummary && data.monthlySummary.length > 0 && (
+              <section
+                aria-label="Monthly Balance"
+                className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl md:rounded-3xl p-4 sm:p-5 shadow-xs"
+              >
+                <div className="mb-3">
+                  <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
+                    {language === "id" ? "Saldo Per Bulan" : "Monthly Balance"}
+                  </h3>
+                  <p className="text-[11px] sm:text-xs text-slate-500">
+                    {language === "id"
+                      ? "Ringkasan pemasukan, pengeluaran, dan selisih saldo tiap bulan"
+                      : "Monthly summary of income, expenses, and net balance"}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {data.monthlySummary.map((m) => {
+                    const [yr, mo] = m.month.split("-").map(Number);
+                    const monthTitle = new Date(yr, mo - 1, 1).toLocaleDateString(
+                      language === "id" ? "id-ID" : "en-US",
+                      { month: "long", year: "numeric" }
+                    );
+                    const isPositive = m.balance >= 0;
+
+                    return (
+                      <div
+                        key={m.month}
+                        className="p-3.5 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white capitalize">
+                            {monthTitle}
+                          </span>
+                          <span
+                            className={`text-xs sm:text-sm font-extrabold ${
+                              isPositive
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-rose-600 dark:text-rose-400"
+                            }`}
+                          >
+                            {isPositive ? "+" : ""}
+                            {formatCurrency(m.balance)}
+                          </span>
+                        </div>
+                        <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between text-[11px]">
+                          <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                            {language === "id" ? "Masuk" : "In"}: {formatCurrency(m.income)}
+                          </span>
+                          <span className="text-rose-600 dark:text-rose-400 font-medium">
+                            {language === "id" ? "Keluar" : "Out"}: {formatCurrency(m.expense)}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
           </>
         ) : null}
       </main>

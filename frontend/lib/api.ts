@@ -90,6 +90,12 @@ export interface DashboardData {
   totalTransactions: number;
   recentTransactions: Transaction[];
   recentTransfers?: Transfer[];
+  monthlySummary?: {
+    month: string;
+    income: number;
+    expense: number;
+    balance: number;
+  }[];
   expenseOverview: {
     categoryName: string;
     totalAmount: number;
@@ -731,7 +737,31 @@ export const getProfile = async () => {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.message || "Failed to load profile");
   }
-  return res.json() as Promise<{ success: boolean; data: { user_id: string; username: string | null; photo_url: string | null } }>;
+  return res.json() as Promise<{
+    success: boolean;
+    data: {
+      user_id: string;
+      username: string | null;
+      photo_url: string | null;
+      language?: "id" | "en";
+      hide_amounts?: boolean;
+    };
+  }>;
+};
+
+export const updateProfileSettings = async (payload: { language?: "id" | "en"; hide_amounts?: boolean }) => {
+  const headers = await getAuthHeaders();
+  const user_id = await getUserId();
+  const res = await fetch(`${API_URL}/profile/settings`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ ...payload, user_id }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to save settings");
+  }
+  return res.json();
 };
 
 export const updateProfilePhoto = async (photoUrl: string) => {

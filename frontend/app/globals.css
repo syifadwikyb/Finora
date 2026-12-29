@@ -3,13 +3,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #f1f5f9;
+  --background: #e9eff5;
   --foreground: #0f172a;
 }
 
 .dark {
-  --background: #090d16;
-  --foreground: #ededed;
+  --background: #0b1120;
+  --foreground: #f1f5f9;
 }
 
 @theme inline {
@@ -27,13 +27,13 @@ body {
 }
 
 :root {
-  --card-border: rgba(203, 213, 225, 0.8);
-  --card-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  --card-border: rgba(148, 163, 184, 0.35);
+  --card-shadow: 0 2px 6px -1px rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
 }
 
 .dark {
-  --card-border: rgba(30, 41, 59, 1);
-  --card-shadow: none;
+  --card-border: rgba(51, 65, 85, 0.75);
+  --card-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.35);
 }
 
 @keyframes fadeIn {

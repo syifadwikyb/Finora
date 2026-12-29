@@ -8,6 +8,7 @@ import TransactionTable from "@/components/transactions/TransactionTable";
 import TransactionModal from "@/components/transactions/TransactionModal";
 import TransferModal from "@/components/transactions/TransferModal";
 import ConfirmModal from "@/components/ui/ConfirmModal";
+import Pagination from "@/components/ui/Pagination";
 import {
     Account,
     Category,
@@ -51,6 +52,9 @@ export default function TransactionsView() {
         date: "",
         search: "",
     });
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const PAGE_SIZE = 20;
 
     // Modal & Edit state
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -110,15 +114,16 @@ export default function TransactionsView() {
 
         setLoading(true);
         try {
-            const res = await getTransactions(filters);
+            const res = await getTransactions({ ...filters, page, limit: PAGE_SIZE });
             setTransactions(res.data);
+            setTotal(res.total || 0);
         } catch (err: any) {
             console.error("Error loading transactions:", err);
             setError(err.message || DEFAULT_ERROR);
         } finally {
             setLoading(false);
         }
-    }, [filters]);
+    }, [filters, page]);
 
     const loadTransfers = useCallback(async () => {
         setTransfersLoading(true);
@@ -421,6 +426,13 @@ export default function TransactionsView() {
                         onEditTransfer={handleOpenEditTransfer}
                         onDeleteTransfer={(tf) => setDeleteTransferTarget(tf)}
                     />
+                    {showTransactions && (
+                        <Pagination
+                            page={page}
+                            totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
+                            onChange={setPage}
+                        />
+                    )}
                 </>
             )}
 

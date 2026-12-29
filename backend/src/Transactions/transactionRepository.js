@@ -41,17 +41,23 @@ const findAllTransactions = async (userId, filters = {}) => {
 
   if (filters.search) {
     params.push(`%${filters.search}%`);
-    conditions.push(`t.title ILIKE $${params.length}`);
+    conditions.push(`(t.title ILIKE $${params.length} OR c.name ILIKE $${params.length} OR pc.name ILIKE $${params.length})`);
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   // Count total matching transactions
-  const countQuery = `SELECT COUNT(*)::int as total FROM transactions t ${whereClause}`;
+  const countQuery = `
+    SELECT COUNT(*)::int as total
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    LEFT JOIN categories pc ON c.parent_id = pc.id
+    ${whereClause}
+  `;
   const countRes = await pool.query(countQuery, params);
   const total = countRes.rows[0]?.total || 0;
 
-  // Query transactions with joined category, account, and allocation
+  // Query transactions with joined category, parent category, account, and allocation
   let dataQuery = `
     SELECT 
       t.id,
@@ -66,7 +72,7 @@ const findAllTransactions = async (userId, filters = {}) => {
       t.transaction_date,
       t.created_at,
       CASE 
-        WHEN c.id IS NOT NULL THEN json_build_object('id', c.id, 'name', c.name)
+        WHEN c.id IS NOT NULL THEN json_build_object('id', c.id, 'name', c.name, 'parent_id', c.parent_id, 'parent_name', pc.name)
         ELSE NULL
       END as categories,
       CASE 
@@ -79,6 +85,7 @@ const findAllTransactions = async (userId, filters = {}) => {
       END as allocation
     FROM transactions t
     LEFT JOIN categories c ON t.category_id = c.id
+    LEFT JOIN categories pc ON c.parent_id = pc.id
     LEFT JOIN accounts a ON t.account_id = a.id
     LEFT JOIN allocations al ON t.allocation_id = al.id
     ${whereClause}

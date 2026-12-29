@@ -3,6 +3,8 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { translations, type Language } from "./locales";
 import { setAmountsHidden } from "./utils";
+import { onAuthStateChangedListener } from "./firebase";
+import { getProfile, updateProfileSettings } from "./api";
 
 export type { Language };
 export type AppMode = "envelope" | "flexible";
@@ -21,7 +23,7 @@ const SettingsContext = createContext<SettingsContextType | undefined>(undefined
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("id");
-  const [appMode, setAppModeState] = useState<AppMode>("envelope");
+  const appMode: AppMode = "flexible";
   const [hideAmounts, setHideAmounts] = useState(false);
 
   // Harus diset saat render, supaya komponen anak langsung memakai nilai terbaru
@@ -34,15 +36,30 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setLanguageState(savedLang);
       }
 
-      const savedMode = localStorage.getItem("finora_app_mode") as AppMode;
-      if (savedMode === "envelope" || savedMode === "flexible") {
-        setAppModeState(savedMode);
-      }
-
       setHideAmounts(localStorage.getItem("finora_hide_amounts") === "1");
     } catch (e) {
       console.warn("Failed to load settings from localStorage", e);
     }
+
+    // Sinkronkan pengaturan dari server agar sama di semua perangkat
+    const unsub = onAuthStateChangedListener((user) => {
+      if (!user) return;
+      getProfile()
+        .then((res) => {
+          const d = res?.data;
+          if (!d) return;
+          if (d.language === "id" || d.language === "en") {
+            setLanguageState(d.language);
+            try { localStorage.setItem("finora_language", d.language); } catch { }
+          }
+          if (typeof d.hide_amounts === "boolean") {
+            setHideAmounts(d.hide_amounts);
+            try { localStorage.setItem("finora_hide_amounts", d.hide_amounts ? "1" : "0"); } catch { }
+          }
+        })
+        .catch(() => { });
+    });
+    return () => { if (typeof unsub === "function") unsub(); };
   }, []);
 
   const setLanguage = (lang: Language) => {
@@ -50,13 +67,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem("finora_language", lang);
     } catch (e) { }
+    updateProfileSettings({ language: lang }).catch(() => { });
   };
 
-  const setAppMode = (mode: AppMode) => {
-    setAppModeState(mode);
-    try {
-      localStorage.setItem("finora_app_mode", mode);
-    } catch (e) { }
+  const setAppMode = (_mode: AppMode) => {
+    // Mode selalu bebas (flexible)
   };
 
   const toggleHideAmounts = () => {
@@ -65,6 +80,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem("finora_hide_amounts", next ? "1" : "0");
     } catch (e) { }
+    updateProfileSettings({ hide_amounts: next }).catch(() => { });
   };
 
   const t = (key: string): string => {
@@ -85,7 +101,7 @@ export function useSettings() {
     return {
       language: "id" as Language,
       setLanguage: () => { },
-      appMode: "envelope" as AppMode,
+      appMode: "flexible" as AppMode,
       setAppMode: () => { },
       hideAmounts: false,
       toggleHideAmounts: () => { },

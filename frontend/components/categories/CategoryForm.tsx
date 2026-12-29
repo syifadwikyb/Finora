@@ -10,7 +10,9 @@ interface CategoryFormProps {
   onClose: () => void;
   initialData?: Category | null;
   accounts: Account[];
-  onSubmit: (data: { name: string; account_id?: number | null }) => Promise<void>;
+  categories?: Category[];
+  defaultMode?: "category" | "subcategory";
+  onSubmit: (data: { name: string; account_id?: number | null; parent_id?: number | null }) => Promise<void>;
   loading: boolean;
 }
 
@@ -19,26 +21,36 @@ export default function CategoryForm({
   onClose,
   initialData,
   accounts,
+  categories = [],
+  defaultMode = "category",
   onSubmit,
   loading,
 }: CategoryFormProps) {
-  const { t, appMode } = useSettings();
+  const { t, language, appMode } = useSettings();
+  const isId = language === "id";
   const [name, setName] = useState("");
   const [accountId, setAccountId] = useState("");
+  const [parentId, setParentId] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   useEffect(() => {
     if (initialData) {
       setName(initialData.name);
       setAccountId(initialData.account_id ? String(initialData.account_id) : "");
+      setParentId(initialData.parent_id ? String(initialData.parent_id) : "");
     } else {
       setName("");
       setAccountId("");
+      setParentId("");
     }
     setErrorMsg("");
   }, [initialData, isOpen]);
 
   if (!isOpen) return null;
+
+  const parentOptions = categories.filter(
+    (c) => !c.parent_id && (!initialData || c.id !== initialData.id)
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,10 +61,16 @@ export default function CategoryForm({
       return;
     }
 
+    if (!initialData && defaultMode === "subcategory" && !parentId) {
+      setErrorMsg(isId ? "Pilih kategori induk terlebih dahulu." : "Please select a parent category first.");
+      return;
+    }
+
     try {
       await onSubmit({
         name: name.trim(),
         account_id: accountId ? Number(accountId) : null,
+        parent_id: parentId ? Number(parentId) : null,
       });
     } catch (err: any) {
       setErrorMsg(err.message || t("categories.errSave"));
@@ -68,7 +86,11 @@ export default function CategoryForm({
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
           <div>
             <h3 className="font-semibold text-base text-slate-900 dark:text-white">
-              {initialData ? t("categories.editTitle") : t("categories.newTitle")}
+              {initialData
+                ? t("categories.editTitle")
+                : defaultMode === "subcategory"
+                  ? (isId ? "Tambah Sub-Kategori" : "New Sub-Category")
+                  : t("categories.newTitle")}
             </h3>
             <p className="text-[11px] text-slate-400">
               {appMode === "flexible" ? t("categories.formSubtitleFlexible") : t("categories.formSubtitleEnvelope")}
@@ -105,27 +127,32 @@ export default function CategoryForm({
             />
           </div>
 
-          <div>
-            <label className="font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5">
-                <Landmark className="w-3.5 h-3.5 text-emerald-600" />
-                {t("categories.linkedAccountLabel")}
-              </span>
-              <span className="text-[10px] text-slate-400 font-normal text-right">
-                {t("categories.linkedAccountHint")}
-              </span>
-            </label>
-            <select value={accountId} onChange={(e) => setAccountId(e.target.value)} className={fieldClass}>
-              <option value="">-- {t("categories.universalOption")} --</option>
-              {accounts.map((acc) => (
-                <option key={acc.id} value={acc.id}>
-                  {acc.name} ({t(`accounts.type_${acc.type}`)}) • Rp{" "}
-                  {Number(acc.current_balance).toLocaleString("id-ID")}
+          {(defaultMode === "subcategory" || Boolean(initialData)) && (
+            <div>
+              <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                {defaultMode === "subcategory" && !initialData
+                  ? (isId ? "Kategori Induk *" : "Parent Category *")
+                  : (isId ? "Kategori Induk (Opsional)" : "Parent Category (Optional)")}
+              </label>
+              <select
+                value={parentId}
+                onChange={(e) => setParentId(e.target.value)}
+                className={fieldClass}
+                required={defaultMode === "subcategory" && !initialData}
+              >
+                <option value="">
+                  {defaultMode === "subcategory" && !initialData
+                    ? (isId ? "-- Pilih Kategori Induk --" : "-- Select Parent Category --")
+                    : (isId ? "-- Kategori Utama (Tanpa Induk) --" : "-- Main Category (No Parent) --")}
                 </option>
-              ))}
-            </select>
-            <p className="text-[10px] text-slate-400 mt-1">{t("categories.universalDesc")}</p>
-          </div>
+                {parentOptions.map((cat) => (
+                  <option key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ReceiptText, CalendarDays } from "lucide-react";
+import { ReceiptText, CalendarDays, CalendarRange } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useSettings } from "@/lib/settingsContext";
 import Navbar from "@/components/layout/Navbar";
@@ -37,6 +37,7 @@ export default function CalendarPage() {
                     tabs={[
                         { label: t("nav.transactions"), href: "/transactions", icon: ReceiptText },
                         { label: t("nav.calendar"), href: "/calendar", icon: CalendarDays },
+                        { label: t("nav.planning"), href: "/planning", icon: CalendarRange },
                     ]}
                 />
 

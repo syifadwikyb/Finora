@@ -86,11 +86,15 @@ const functionDeclarations = [
     },
     {
         name: "create_category",
-        description: "Create a new category, optionally in a specific account.",
+        description: "Create a new main category or a sub-category under an existing parent category.",
         parameters: {
             type: Type.OBJECT,
             properties: {
-                name: { type: Type.STRING, description: "Name of the new category." },
+                name: { type: Type.STRING, description: "Name of the new category or sub-category." },
+                parent_category_name: {
+                    type: Type.STRING,
+                    description: "Optional name of the existing parent category if creating a sub-category.",
+                },
                 account_name: { type: Type.STRING, description: "Target account name (optional)." },
             },
             required: ["name"],
@@ -109,6 +113,23 @@ const functionDeclarations = [
                 },
             },
             required: ["name"],
+        },
+    },
+    {
+        name: "create_plan",
+        description: "Create a financial plan (planned income or planned expense) for next month or a future date.",
+        parameters: {
+            type: Type.OBJECT,
+            properties: {
+                title: { type: Type.STRING, description: "Short title of the planned item, e.g. Bayar Kos." },
+                type: { type: Type.STRING, description: "Either 'income' or 'expense'." },
+                amount: amountProp,
+                plan_date: { type: Type.STRING, description: "Planned date as YYYY-MM-DD." },
+                category_name: categoryProp,
+                account_name: accountProp,
+                note: { type: Type.STRING, description: "Optional note." },
+            },
+            required: ["title", "type", "amount", "plan_date"],
         },
     },
     {

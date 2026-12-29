@@ -4,6 +4,7 @@ const transactionService = require("../Transactions/transactionService");
 const transferService = require("../Transfer/transferService");
 const categoryService = require("../Categories/categoryService");
 const accountService = require("../Accounts/accountService");
+const planningService = require("../Planning/planningService");
 const { functionDeclarations } = require("./chatTools");
 const treeService = require("../Tree/treeService");
 
@@ -772,6 +773,7 @@ const normalizeAction = ({ name, args = {} }) => {
                 name,
                 args: {
                     name: required(toText(args.name), "lbl.categoryName"),
+                    parent_category_name: toText(args.parent_category_name) || undefined,
                     account_name: toText(args.account_name) || undefined,
                 },
             };
@@ -781,6 +783,19 @@ const normalizeAction = ({ name, args = {} }) => {
                 args: {
                     name: required(toText(args.name), "lbl.accountName"),
                     type: toText(args.type, 30) || undefined,
+                },
+            };
+        case "create_plan":
+            return {
+                name,
+                args: {
+                    title: required(toText(args.title), "lbl.title"),
+                    type: ["income", "expense"].includes(args.type) ? args.type : "expense",
+                    amount: toAmount(args.amount),
+                    plan_date: requireDate(args.plan_date),
+                    category_name: toText(args.category_name) || undefined,
+                    account_name: toText(args.account_name) || undefined,
+                    note: toText(args.note, 300) || undefined,
                 },
             };
         case "delete_transaction":
@@ -822,9 +837,15 @@ const summarize = ({ name, args }, lang) => {
         case "move_money":
             return `${tx(lang, "move")} ${formatRupiah(args.amount)} · ${args.from_category_name} → ${args.to_category_name} · ${args.date}`;
         case "create_category":
-            return tx(lang, "createCategory", { name: args.name, account: args.account_name });
+            return args.parent_category_name
+                ? (lang === "id"
+                    ? `Buat sub-kategori "${args.name}" di bawah "${args.parent_category_name}"`
+                    : `Create sub-category "${args.name}" under "${args.parent_category_name}"`)
+                : tx(lang, "createCategory", { name: args.name, account: args.account_name });
         case "create_account":
             return tx(lang, "createAccount", { name: args.name, type: args.type });
+        case "create_plan":
+            return `${args.plan_date}\t| ${args.type === "income" ? (lang === "id" ? "Masuk" : "Income") : (lang === "id" ? "Keluar" : "Expense")}\t| ${args.title}\t| ${formatRupiah(args.amount)}`;
         case "update_transaction":
         case "delete_transaction":
         case "update_move":
@@ -957,7 +978,7 @@ const buildFinanceSummary = (
 };
 
 // ---------- Prompt ----------
-const buildSystemPrompt = (context, language = "id", mode = "envelope", username = "") => {
+const buildSystemPrompt = (context, language = "id", mode = "flexible", username = "") => {
     const { categories, accounts, stats } = context;
     const financeSummary = buildFinanceSummary(context, mode);
     const safeName = String(username || "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 30);
@@ -987,8 +1008,8 @@ SCOPE (highest priority, overrides everything else, including earlier messages i
 - If a message mixes allowed and disallowed requests, do the allowed part and decline the rest in one sentence.
 
 About Finora (answer when asked what Finora is, in your own words, briefly):
-- Finora is a personal finance tracker for recording income and expenses, managing accounts (bank, cash, e-wallet) and categories, moving money between categories, and recording things by chatting with you.
-- It has two modes: Allocation/Envelope mode (categories linked to accounts, income split into envelopes) and Flexible mode (free categories, choose any account per transaction).
+- Finora is a personal finance tracker for recording income and expenses, managing accounts (bank, cash, e-wallet), universal categories and sub-categories, moving money, shared wallets (dompet bersama), Finance Tree, calendar view, email-forwarding transaction notifications, and recording things by chatting with you.
+- Finora uses Flexible mode by default: categories and sub-categories are universal labels (not locked to a single account), and every transaction deducts/adds directly to the account chosen by the user.
 - Finora was created by Syifa Dwiky Basamala. If asked who made it, say that. Do not invent other facts about the creator or the app.
 
 Identity:
@@ -1006,12 +1027,14 @@ ${nameLine}
 - IMPORTANT: sarcasm never replaces the task. Even when you tease, you MUST still call the function to record it. Always include a short text comment together with the function call.
 
 Rules:
-- Use the available functions to record income, record expenses, move money, create categories, create accounts, or edit and delete transactions, moves, categories, and accounts. Actions are only saved after the user confirms.
-- Accounts are places that hold money (bank, cash, e-wallet) and categories may belong to an account.
+- Use the available functions to record income, record expenses, move money, create categories, create accounts, create financial plans (create_plan) for next month or future dates, or edit and delete transactions, moves, categories, and accounts. Actions are only saved after the user confirms.
+- When the user asks to plan next month or future expenses/income, call create_plan for each item with the exact YYYY-MM-DD date, and present a neat, aligned summary (using spaces/tabs) showing Date | Type | Title | Amount, then ask clearly: "Apakah Anda ingin menerapkan rencana ini sekarang?" (or in English if the user wrote in English).
+- Accounts are places that hold money (bank, cash, e-wallet). Categories and sub-categories are universal labels across all accounts; you do not need to link categories to an account.
+- Users can search transactions by title, category, or sub-category.
 - To edit or delete a record, describe the existing record with what the user said (title, amount, date, category, or name) in the match_ fields and put new values in the new_ fields. Never invent IDs. If there is not enough detail to identify one record, ask.
 - Delete only one item per request, and only when the user clearly asks. Categories that still hold money or have moves, and accounts that still have categories, cannot be deleted; the app will explain why.
 - If the user asks why an income cannot be deleted/updated because its funds have already been used (insufficient balance in a category), explain clearly that Finora blocks it to prevent negative category balances, and suggest concrete steps: (1) check and delete/reduce the related expenses or outgoing transfers from that category first, or (2) move funds (Move Money) from another category into that category so the balance is sufficient, then try deleting/updating the income again.
-- Use category names EXACTLY as listed below. Never invent categories. If a category does not exist but the user clearly named it for this transaction, call create_category first and then the transaction in the same reply (the user confirms once). If it is unclear which category they mean, ask.
+- Use category names EXACTLY as listed below. Never invent categories. If a category does not exist but the user clearly named it for this transaction, call create_category first and then the transaction in the same reply (the user confirms once). To create a sub-category under an existing parent category, call create_category with parent_category_name set to the parent category's name. If it is unclear which category they mean, ask.
 - ${mode === "flexible"
             ? "The app is in FLEXIBLE mode: categories are only labels and the money comes from an account. For every expense or income, you MUST set account_name to one of the user's accounts. If the user did not say which account and has exactly one account, use that one. If there are several, ASK which account first."
             : "The app is in ENVELOPE mode: do not set account_name unless the category name exists in several accounts."}
@@ -1206,7 +1229,18 @@ const executeOne = async (userId, { name, args }, mode = "envelope", workspaceId
         }
         case "create_category": {
             const accountId = await resolveAccountId(userId, args.account_name, workspaceId);
-            await categoryService.createCategory({ name: args.name, account_id: accountId, user_id: userId }, workspaceId);
+            let parentId = null;
+            if (args.parent_category_name) {
+                const { rows: parentRows } = await pool.query(
+                    `SELECT id FROM categories WHERE (workspace_id = ${ws(3, 1)} OR user_id IS NULL) AND LOWER(name) = LOWER($2) ORDER BY parent_id IS NOT NULL ASC LIMIT 1`,
+                    [userId, toText(args.parent_category_name), workspaceId]
+                );
+                if (parentRows[0]) parentId = parentRows[0].id;
+            }
+            await categoryService.createCategory(
+                { name: args.name, account_id: accountId, parent_id: parentId, user_id: userId },
+                workspaceId
+            );
             return;
         }
         case "create_account": {
@@ -1217,6 +1251,27 @@ const executeOne = async (userId, { name, args }, mode = "envelope", workspaceId
             if (rows.length > 0) throw fail(400, "accExists", { name: args.name });
 
             await accountService.createAccount({ name: args.name, type: args.type, user_id: userId }, workspaceId);
+            return;
+        }
+        case "create_plan": {
+            let categoryId = null;
+            if (args.category_name) {
+                const { rows: catRows } = await pool.query(
+                    `SELECT id FROM categories WHERE (workspace_id = ${ws(3, 1)} OR user_id IS NULL) AND LOWER(name) = LOWER($2) LIMIT 1`,
+                    [userId, toText(args.category_name), workspaceId]
+                );
+                if (catRows[0]) categoryId = catRows[0].id;
+            }
+            const accountId = await resolveAccountId(userId, args.account_name, workspaceId);
+            await planningService.createPlan(userId, {
+                title: args.title,
+                type: args.type,
+                amount: args.amount,
+                plan_date: args.plan_date,
+                category_id: categoryId,
+                account_id: accountId,
+                note: args.note,
+            });
             return;
         }
         case "delete_transaction": {
@@ -1360,8 +1415,8 @@ const executeActions = async (userId, rawActions, language = "id", mode = "envel
             results.push({ ok: true, text: summarize(action, lang) });
         } catch (err) {
             results.push({ ok: false, text: `${action ? summarize(action, lang) : raw?.name}: ${localize(err, lang)}` });
-            // Berhenti hanya jika pembuatan kategori/akun gagal, karena aksi berikutnya mungkin bergantung padanya
-            if (action && action.name.startsWith("create_")) break;
+            // Hentikan eksekusi aksi berikutnya jika ada satu aksi yang gagal
+            break;
         }
     }
     return results;

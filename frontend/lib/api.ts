@@ -101,6 +101,11 @@ export interface DashboardData {
     totalAmount: number;
     percentage: number;
   }[];
+  expenseOverviewByMonth?: Record<string, {
+    categoryName: string;
+    totalAmount: number;
+    percentage: number;
+  }[]>;
   accountsSummary: {
     id: number;
     name: string;

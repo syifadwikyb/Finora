@@ -53,6 +53,12 @@ export default function DashboardPage() {
   // Modal states
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [txDefaultType, setTxDefaultType] = useState<"income" | "expense">("income");
+  const [txPrefill, setTxPrefill] = useState<{
+    title?: string;
+    amount?: number;
+    type?: "income" | "expense";
+    transaction_date?: string;
+  } | null>(null);
   const [txLoading, setTxLoading] = useState(false);
 
   const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
@@ -113,8 +119,31 @@ export default function DashboardPage() {
     }
   }, [user, authLoading, fetchDashboardData]);
 
+  // Buka modal transaksi otomatis saat user mengetuk notifikasi email inbound
+  useEffect(() => {
+    if (!user || authLoading || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("addTx") === "1") {
+      const tParam = params.get("type") === "income" ? "income" : "expense";
+      const amtParam = Number(params.get("amount")) || undefined;
+      const titleParam = params.get("title") || "";
+      const dateParam = params.get("date") || undefined;
+
+      setTxDefaultType(tParam);
+      setTxPrefill({
+        type: tParam,
+        amount: amtParam,
+        title: titleParam,
+        transaction_date: dateParam,
+      });
+      setIsTxModalOpen(true);
+      window.history.replaceState({}, "", "/");
+    }
+  }, [user, authLoading]);
+
   // Modal Handlers
   const handleOpenTransaction = (type: "income" | "expense") => {
+    setTxPrefill(null);
     setTxDefaultType(type);
     setIsTxModalOpen(true);
   };
@@ -154,7 +183,7 @@ export default function DashboardPage() {
       label: t("dashboard.quickMoveMoney"),
       icon: ArrowLeftRight,
       onClick: () => setIsTransferModalOpen(true),
-      color: "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800",
+      color: "bg-amber-500 hover:bg-amber-600 text-white",
     },
   ];
 
@@ -310,9 +339,6 @@ export default function DashboardPage() {
                     <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
                       {appMode === "flexible" ? t("dashboard.accountsSummaryFlexible") : t("dashboard.accountsSummary")}
                     </h3>
-                    <p className="text-[11px] sm:text-xs text-slate-500 truncate">
-                      {appMode === "flexible" ? t("dashboard.accountsSubtitleFlexible") : t("dashboard.accountsSubtitle")}
-                    </p>
                   </div>
                   <button
                     onClick={() => router.push("/accounts")}
@@ -349,8 +375,8 @@ export default function DashboardPage() {
                           </span>
                         </div>
 
-                        {/* Di mode amplop, tampilkan kategori alokasi. Di mode bebas, beri info rekening siap pakai */}
-                        {appMode === "envelope" ? (
+                        {/* Di mode amplop, tampilkan kategori alokasi */}
+                        {appMode === "envelope" && (
                           <div className="pt-2 border-t border-slate-200/50 dark:border-slate-700/50 space-y-1.5">
                             <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
                               <span>Categories</span>
@@ -374,13 +400,6 @@ export default function DashboardPage() {
                               <p className="text-[10px] text-slate-400 italic">No categories linked yet.</p>
                             )}
                           </div>
-                        ) : (
-                          <div className="pt-2 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center justify-between text-[11px]">
-                            <span className="text-slate-400">Status</span>
-                            <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                              {language === "id" ? "Bisa Dipakai Bebas" : "Ready to Use"}
-                            </span>
-                          </div>
                         )}
                       </div>
                     );
@@ -395,7 +414,13 @@ export default function DashboardPage() {
                 <RecentTransactions transactions={data.recentTransactions} transfers={data.recentTransfers} />
               </div>
               <div className="lg:col-span-1">
-                <ExpenseOverview expenseOverview={data.expenseOverview} />
+                <ExpenseOverview
+                  expenseOverview={
+                    summaryScope === "all"
+                      ? data.expenseOverview
+                      : data.expenseOverviewByMonth?.[summaryScope] || []
+                  }
+                />
               </div>
             </div>
 
@@ -409,11 +434,6 @@ export default function DashboardPage() {
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm sm:text-base">
                     {language === "id" ? "Saldo Per Bulan" : "Monthly Balance"}
                   </h3>
-                  <p className="text-[11px] sm:text-xs text-slate-500">
-                    {language === "id"
-                      ? "Ringkasan pemasukan, pengeluaran, dan selisih saldo tiap bulan"
-                      : "Monthly summary of income, expenses, and net balance"}
-                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -466,7 +486,11 @@ export default function DashboardPage() {
       {/* Transaction Modal for Income / Expense */}
       <TransactionModal
         isOpen={isTxModalOpen}
-        onClose={() => setIsTxModalOpen(false)}
+        onClose={() => {
+          setIsTxModalOpen(false);
+          setTxPrefill(null);
+        }}
+        prefillData={txPrefill}
         defaultType={txDefaultType}
         categories={categories}
         accounts={accounts}

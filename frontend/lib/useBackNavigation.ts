@@ -48,15 +48,10 @@ export function useBackNavigation() {
           window.history.pushState(null, "", "/");
         }
       } else {
-        // Bukan di Dashboard: pop stack dan navigasi ke entry sebelumnya
-        if (stack.length > 1) {
-          stack.pop(); // Hapus current
-          const prevPath = stack[stack.length - 1] || "/";
-          router.replace(prevPath);
-        } else {
-          // Stack kosong, kembali ke Dashboard
-          router.replace("/");
-        }
+        // Bukan di menu utama Dashboard: langsung kembali ke Dashboard (/)
+        stack.length = 0;
+        stack.push("/");
+        router.replace("/");
       }
     };
 

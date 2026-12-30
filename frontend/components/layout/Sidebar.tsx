@@ -58,7 +58,7 @@ export default function Sidebar() {
           <div className="min-w-0">
             <h1 className="font-bold text-lg tracking-tight text-slate-900 dark:text-white">Finora</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-              {appMode === "envelope" ? "Envelope Budgeting" : "Multi-Account Tracker"}
+              Personal Finance
             </p>
           </div>
         )}

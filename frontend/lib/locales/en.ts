@@ -178,9 +178,9 @@ const en: Record<keyof typeof id, string> = {
 
     // Transactions page
     "txp.title": "Transactions",
-    "txp.subtitle": "Track your income, expenses, and money moves.",
+    "txp.subtitle": "Track your transactions.",
     "txp.historyTitle": "Transaction History",
-    "txp.historySubtitle": "Filter or record income, expenses, and money moves",
+    "txp.historySubtitle": "Filter & manage transactions",
     "txp.addIncome": "Add Income",
     "txp.addExpense": "Add Expense",
     "txp.moveMoney": "Move Money",
@@ -268,7 +268,7 @@ const en: Record<keyof typeof id, string> = {
 
     // Profile
     "profile.title": "Profile & Settings",
-    "profile.subtitle": "Manage your profile, security, appearance theme, application mode, and language.",
+    "profile.subtitle": "Manage account & app settings.",
     "profile.editProfile": "Edit Profile",
     "profile.security": "Security & PIN",
     "profile.theme": "Theme & Appearance",

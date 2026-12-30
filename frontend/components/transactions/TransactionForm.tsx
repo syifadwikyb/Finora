@@ -10,6 +10,12 @@ const withDots = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, "."
 
 interface TransactionFormProps {
   initialData?: Transaction | null;
+  prefillData?: {
+    title?: string;
+    amount?: number;
+    type?: "income" | "expense";
+    transaction_date?: string;
+  } | null;
   defaultType?: "income" | "expense";
   categories: Category[];
   accounts?: Account[];
@@ -30,6 +36,7 @@ interface TransactionFormProps {
 
 export default function TransactionForm({
   initialData,
+  prefillData,
   defaultType = "expense",
   categories,
   accounts = [],
@@ -89,16 +96,16 @@ export default function TransactionForm({
         setAllocations([]);
       }
     } else {
-      setTitle("");
-      setAmount("");
-      setType(defaultType);
+      setTitle(prefillData?.title || "");
+      setAmount(prefillData?.amount ? String(Math.round(Number(prefillData.amount))) : "");
+      setType(prefillData?.type || defaultType);
       setCategoryId("");
       setAccountId("");
       setDescription("");
-      setTransactionDate(today);
+      setTransactionDate(prefillData?.transaction_date || today);
       setAllocations([]);
     }
-  }, [initialData, defaultType, categories, accounts, today]);
+  }, [initialData, prefillData, defaultType, categories, accounts, today]);
 
   const selectedCategory = categories.find((cat) => String(cat.id) === String(categoryId));
   const linkedAccount = selectedCategory?.account;
@@ -212,14 +219,6 @@ export default function TransactionForm({
         </div>
       )}
 
-      {/* Mode Indicator Pill */}
-      <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px]">
-        <span className="text-slate-500">{t("settings.modeTitle")}:</span>
-        <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-          {appMode === "envelope" ? `✉️ ${t("settings.modeEnvelope")}` : `💳 ${t("settings.modeFlexible")}`}
-        </span>
-      </div>
-
       {/* Type switch */}
       <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
         <button
@@ -307,7 +306,7 @@ export default function TransactionForm({
                 <optgroup key={parentName} label={parentName}>
                   {items.map((sub) => (
                     <option key={sub.id} value={sub.id}>
-                      {parentName} → {sub.name}
+                      &nbsp;&nbsp;- {sub.name}
                     </option>
                   ))}
                 </optgroup>
@@ -342,9 +341,6 @@ export default function TransactionForm({
               </option>
             ))}
           </select>
-          <p className="text-[10px] text-slate-400 mt-1">
-            {type === "expense" ? t("tx.hintExpenseAccount") : t("tx.hintIncomeAccount")}
-          </p>
         </div>
       ) : (
         <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between">

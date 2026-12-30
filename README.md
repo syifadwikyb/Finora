@@ -6,7 +6,7 @@
 
 **Manage your money, simply.**
 
-A modern personal finance tracker to record income and expenses flexibly across all accounts, organize universal categories and sub-categories, move money, share wallets with other people, manage it all by chatting with an AI assistant, receive transaction reminders via email forwarding, and review your month on a calendar or as a growing Finance Tree. Available in English and Indonesian, and installable as an app on your phone.
+A modern personal finance tracker to record income and expenses flexibly across all accounts, organize universal categories and sub-categories, plan upcoming months on a calendar, move money between accounts, share wallets with other people, manage it all by chatting with an AI assistant, and review your month on a calendar or as a growing Finance Tree. Available in English and Indonesian, with cross-device synced settings and profile photos. Installable as an app on your phone.
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-finora--qy.vercel.app-059669?style=for-the-badge&logo=vercel&logoColor=white)](https://finora-qy.vercel.app)
 
@@ -18,7 +18,7 @@ A modern personal finance tracker to record income and expenses flexibly across 
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Installable-5A0FC8?style=flat-square&logo=pwa&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-AI%20Assistant-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
-![Version](https://img.shields.io/badge/version-2.2.0-059669?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.3.0-059669?style=flat-square)
 
 [Live Demo](https://finora-qy.vercel.app) · [Features](#features) · [AI Assistant](#ai-assistant) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Install as App](#install-as-an-app) · [Changelog](#changelog)
 
@@ -40,8 +40,10 @@ Finora is built as a responsive web app and can be installed on your phone like 
 
 - **Flexible multi-account tracking**: pick any account (BRI, BCA, Cash, etc.) for each transaction without locking categories to a single bank.
 - **Categories & sub-categories**: create universal categories and optional sub-categories (with separate **Add Category** and **Add Sub-Category** buttons). Search transactions by title, category, or sub-category.
-- **Cross-device profile photo**: profile photos are synced through the backend database so they appear consistently on both mobile and desktop.
-- **Email forwarding push notifications**: forward bank/e-wallet alert emails via Resend Inbound to receive push notifications with `[ Detail ]` and `[ Cancel ]` actions.
+- **Cross-device profile photo & settings**: profile photos, language preference, and hide-amounts setting are synced through the backend database across mobile and desktop.
+- **Monthly Planning**: plan income and expenses for next month and future months on an interactive calendar, with AI chat integration to add plans cleanly.
+- **Transaction pagination**: browse transaction history cleanly with 15 items per page.
+- **Monthly balance summary**: view net balance, income, expenses, and category expense overview for All Time or any of the last 5 months right from the Dashboard.
 - **Monthly calendar**: see income and expenses for every day of the month, with monthly totals and a donut chart showing the distribution by category. Tap a date to see its transactions.
 - **Multi-language**: use the app in **English** or **Bahasa Indonesia**. Switch from the Profile page, or with the ID | EN toggle on the sign-in and sign-up pages. Sign-in error messages are translated too.
 - **Income & expense tracking**: record transactions with a title, amount, date, category, and description.

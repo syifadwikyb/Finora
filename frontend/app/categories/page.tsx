@@ -152,12 +152,7 @@ export default function CategoriesPage() {
         />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t("categories.listTitle")}</h2>
-            <p className="text-xs text-slate-500">
-              {appMode === "flexible" ? t("categories.listSubtitleFlexible") : t("categories.listSubtitleEnvelope")}
-            </p>
-          </div>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t("categories.listTitle")}</h2>
 
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
@@ -171,9 +166,9 @@ export default function CategoriesPage() {
             <button
               type="button"
               onClick={() => handleOpenAdd("subcategory")}
-              className="group inline-flex items-center justify-center gap-2 px-3 py-2.5 sm:pl-2.5 sm:pr-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 text-xs font-semibold active:scale-95 transition-all cursor-pointer"
+              className="group inline-flex items-center justify-center gap-2 px-3 py-2.5 sm:pl-2.5 sm:pr-5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold active:scale-95 transition-all cursor-pointer"
             >
-              <FolderPlus className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <FolderPlus className="w-4 h-4 text-white shrink-0" />
               <span className="truncate">Sub-Kategori</span>
             </button>
           </div>

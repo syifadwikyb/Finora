@@ -16,10 +16,10 @@ self.addEventListener("push", (event) => {
             icon: `${origin}/Finn-icon.jpeg`,
             vibrate: [100, 50, 100],
             actions: [
-                { action: "record", title: data.record || "Catat sekarang" },
-                { action: "later", title: data.later || "Nanti" },
+                { action: "record", title: data.record || "Detail" },
+                { action: "later", title: data.later || "Batal" },
             ],
-            tag: "daily-reminder",
+            tag: data.tag || "daily-reminder",
             data: { url: data.url || "/" },
         })
     );

@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
 const swaggerUi = require("swagger-ui-express");
@@ -19,6 +19,7 @@ const chatRoutes = require("./Chat/chatRoute");
 const workspaceRoutes = require("./Workspaces/workspaceRoute");
 const profileRoutes = require("./Profile/profileRoute");
 const planningRoutes = require("./Planning/planningRoute");
+const inboundRoutes = require("./Inbound/inboundRoute");
 const { router: pushRoutes, sendReminders } = require("./Push/push");
 const authMiddleware = require("./middleware/authMiddleware");
 
@@ -63,6 +64,9 @@ app.post("/cron/reminder", (req, res) => {
   res.sendStatus(202);
   sendReminders().catch((err) => console.error("[PUSH]", err.message));
 });
+
+// Webhook Inbound Email (Resend) — sebelum authMiddleware
+app.use("/inbound", inboundRoutes);
 
 app.use(authMiddleware);
 

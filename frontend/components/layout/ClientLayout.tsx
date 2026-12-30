@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useAuth } from "@/components/auth/AuthProvider";
-import LockScreen from "@/components/auth/LockScreen";
-import ChatWidget from "@/components/chat/ChatWidget";
 import { useEffect, useState } from "react";
+
+const LockScreen = dynamic(() => import("@/components/auth/LockScreen"), { ssr: false });
+const ChatWidget = dynamic(() => import("@/components/chat/ChatWidget"), { ssr: false });
 
 export default function ClientLayout({ children }: { children: React.ReactNode }) {
   const { user, isLocked, unlock } = useAuth();

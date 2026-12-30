@@ -177,19 +177,10 @@ export default function ChatWidget() {
                                 <span className="finn-hop relative block w-full h-full">
                                     <span className="finn-float relative block w-full h-full">
                                         <img
-                                            src="/Finn-wave.png"
+                                            src="/finn-wave.webp"
                                             alt="Finn"
-                                            className="finn-f1 absolute inset-0 w-full h-full object-contain"
+                                            className="absolute inset-0 w-full h-full object-contain"
                                         />
-                                        {["/Finn-jump1.png", "/Finn-jump2.png", "/Finn-jump3.png"].map((src, i) => (
-                                            <img
-                                                key={src}
-                                                src={src}
-                                                alt=""
-                                                aria-hidden="true"
-                                                className={`finn-j${i + 1} absolute inset-0 w-full h-full object-contain opacity-0`}
-                                            />
-                                        ))}
                                     </span>
                                 </span>
                             </>
@@ -210,7 +201,7 @@ export default function ChatWidget() {
                     <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800">
                         <div className="relative shrink-0">
                             <img
-                                src="/Finn-wave.png"
+                                src="/finn-wave.webp"
                                 alt="Finn"
                                 className="w-9 h-9 rounded-full object-cover bg-white ring-2 ring-emerald-500/30"
                             />

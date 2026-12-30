@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useRouter } from "next/navigation";
 import { useOnDataChanged } from "@/lib/dataEvents";
@@ -28,11 +29,12 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import SummaryCard from "@/components/dashboard/SummaryCard";
-import RecentTransactions from "@/components/dashboard/RecentTransactions";
-import ExpenseOverview from "@/components/dashboard/ExpenseOverview";
-import TransactionModal from "@/components/transactions/TransactionModal";
-import TransferModal from "@/components/transactions/TransferModal";
 import { formatCurrency } from "@/lib/utils";
+
+const RecentTransactions = dynamic(() => import("@/components/dashboard/RecentTransactions"));
+const ExpenseOverview = dynamic(() => import("@/components/dashboard/ExpenseOverview"));
+const TransactionModal = dynamic(() => import("@/components/transactions/TransactionModal"), { ssr: false });
+const TransferModal = dynamic(() => import("@/components/transactions/TransferModal"), { ssr: false });
 
 // Total saldo bersih dari seluruh akun
 const getCashBalance = (d: DashboardData) =>
@@ -207,16 +209,7 @@ export default function DashboardPage() {
     loadSupportingData();
   });
 
-  if (authLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 space-y-3">
-        <div className="w-8 h-8 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-slate-500">Loading...</p>
-      </div>
-    );
-  }
-
-  if (!user) {
+  if (!authLoading && !user) {
     return null;
   }
 

@@ -1,11 +1,28 @@
 const path = require('path');
+
 /**
  * Next.js configuration for the Finora app.
- * Sets the outputFileTracingRoot to the app directory to avoid warnings
- * when multiple lockfiles exist in the repository (e.g., at the workspace root).
  */
 module.exports = {
   reactStrictMode: true,
   outputFileTracingRoot: path.join(__dirname),
-  // Add other custom Next.js options here.
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
+  experimental: {
+    optimizePackageImports: ['lucide-react'],
+  },
+  async headers() {
+    return [
+      {
+        source: '/:all*(svg|jpg|jpeg|png|webp|avif|ico|woff2)',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+    ];
+  },
 };

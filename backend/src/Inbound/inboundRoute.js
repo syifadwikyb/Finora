@@ -69,7 +69,10 @@ router.post("/email", async (req, res) => {
   try {
     // Mendukung payload langsung maupun dibungkus dalam { data: ... } (format webhook Resend)
     const payload = req.body?.data || req.body || {};
-    const to = payload.to || payload.recipient || req.body?.to;
+    const to = [
+      ...[].concat(payload.received_for || []),
+      ...[].concat(payload.to || payload.recipient || []),
+    ];
     const subject = payload.subject || "";
     const text = payload.text || "";
     const html = payload.html || "";

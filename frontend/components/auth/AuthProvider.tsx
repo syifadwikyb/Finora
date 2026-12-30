@@ -26,33 +26,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChangedListener(async (firebaseUser) => {
       if (firebaseUser) {
-        try {
-          if (firebaseUser.emailVerified) {
-            setUser(firebaseUser);
-          }
-          await firebaseUser.reload();
-          if (firebaseUser.emailVerified) {
-            setUser(auth.currentUser || firebaseUser);
-          } else {
-            setUser(null);
-            await logout();
-          }
-        } catch (error) {
-          console.error("Failed to refresh user:", error);
-          if (firebaseUser.emailVerified) {
-            setUser(firebaseUser);
-          } else {
-            setUser(null);
-          }
+        if (firebaseUser.emailVerified) {
+          setUser(firebaseUser);
+          setLoading(false);
         }
+        // Verifikasi ulang status emailVerified di background tanpa memblokir render awal
+        firebaseUser
+          .reload()
+          .then(async () => {
+            const refreshed = auth.currentUser || firebaseUser;
+            if (refreshed.emailVerified) {
+              setUser(refreshed);
+            } else {
+              setUser(null);
+              await logout();
+            }
+          })
+          .catch((error: unknown) => {
+            console.error("Failed to refresh user:", error);
+            if (!firebaseUser.emailVerified) setUser(null);
+          })
+          .finally(() => {
+            setLoading(false);
+          });
       } else {
         setUser(null);
         setIsLocked(false);
         // Hapus cookie verifikasi pin saat user logout
         document.cookie = "finora_pin_verified=; path=/; max-age=0; SameSite=Lax";
         document.cookie = "finora_pin_enabled=; path=/; max-age=0; SameSite=Lax";
+        setLoading(false);
       }
-      setLoading(false);
     });
     return unsubscribe;
   }, []);

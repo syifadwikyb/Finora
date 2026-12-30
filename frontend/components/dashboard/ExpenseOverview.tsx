@@ -17,7 +17,6 @@ export default function ExpenseOverview({ expenseOverview }: ExpenseOverviewProp
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs flex flex-col h-full">
       <div className="pb-4 border-b border-slate-100 dark:border-slate-800 mb-4">
         <h3 className="font-bold text-slate-900 dark:text-white text-base">{t("dashboard.expenseOverview")}</h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400">{t("dashboard.expenseSubtitle")}</p>
       </div>
 
       {expenseOverview.length === 0 ? (

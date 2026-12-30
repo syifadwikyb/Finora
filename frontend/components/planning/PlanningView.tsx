@@ -294,11 +294,10 @@ export default function PlanningView() {
               {isId ? "Sisa Uang Bulan Ini" : "Remaining Balance"}
             </span>
             <p
-              className={`text-lg font-extrabold mt-1 ${
-                (data?.remaining || 0) >= 0
-                  ? "text-slate-900 dark:text-white"
-                  : "text-rose-600 dark:text-rose-400"
-              }`}
+              className={`text-lg font-extrabold mt-1 ${(data?.remaining || 0) >= 0
+                ? "text-slate-900 dark:text-white"
+                : "text-rose-600 dark:text-rose-400"
+                }`}
             >
               {formatCurrency(data?.remaining || 0)}
             </p>
@@ -335,11 +334,10 @@ export default function PlanningView() {
                   key={dateStr}
                   type="button"
                   onClick={() => openDateModal(day)}
-                  className={`min-h-[3.75rem] sm:min-h-[5rem] rounded-xl border p-1 text-left flex flex-col justify-between transition-colors cursor-pointer ${
-                    isSelected
-                      ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 ring-1 ring-emerald-500"
-                      : "border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
-                  }`}
+                  className={`min-h-[3.75rem] sm:min-h-[5rem] rounded-xl border p-1 text-left flex flex-col justify-between transition-colors cursor-pointer ${isSelected
+                    ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 ring-1 ring-emerald-500"
+                    : "border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    }`}
                 >
                   <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300">{day}</span>
                   {(inc > 0 || exp > 0) && (
@@ -416,9 +414,8 @@ export default function PlanningView() {
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           <span
-                            className={`font-bold text-xs ${
-                              p.type === "income" ? "text-emerald-600" : "text-rose-600"
-                            }`}
+                            className={`font-bold text-xs ${p.type === "income" ? "text-emerald-600" : "text-rose-600"
+                              }`}
                           >
                             {p.type === "income" ? "+" : "-"}{formatCurrency(p.amount)}
                           </span>
@@ -448,18 +445,16 @@ export default function PlanningView() {
                   <button
                     type="button"
                     onClick={() => setFormType("expense")}
-                    className={`py-2 rounded-lg font-semibold cursor-pointer ${
-                      formType === "expense" ? "bg-rose-600 text-white" : "text-slate-500"
-                    }`}
+                    className={`py-2 rounded-lg font-semibold cursor-pointer ${formType === "expense" ? "bg-rose-600 text-white" : "text-slate-500"
+                      }`}
                   >
                     {isId ? "Pengeluaran" : "Expense"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setFormType("income")}
-                    className={`py-2 rounded-lg font-semibold cursor-pointer ${
-                      formType === "income" ? "bg-emerald-700 text-white" : "text-slate-500"
-                    }`}
+                    className={`py-2 rounded-lg font-semibold cursor-pointer ${formType === "income" ? "bg-emerald-700 text-white" : "text-slate-500"
+                      }`}
                   >
                     {isId ? "Pemasukan" : "Income"}
                   </button>
@@ -499,11 +494,23 @@ export default function PlanningView() {
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
                     >
                       <option value="">{isId ? "-- Opsional --" : "-- Optional --"}</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.parent_name ? `${c.parent_name} → ${c.name}` : c.name}
-                        </option>
-                      ))}
+                      {(() => {
+                        const subs = categories.filter((c) => Boolean(c.parent_id));
+                        const grouped = new Map<string, Category[]>();
+                        subs.forEach((s) => {
+                          const parentLabel = s.parent_name || (isId ? "Lainnya" : "Other");
+                          grouped.set(parentLabel, [...(grouped.get(parentLabel) || []), s]);
+                        });
+                        return Array.from(grouped.entries()).map(([parentName, items]) => (
+                          <optgroup key={parentName} label={parentName}>
+                            {items.map((sub) => (
+                              <option key={sub.id} value={sub.id}>
+                                &nbsp;&nbsp;- {sub.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ));
+                      })()}
                     </select>
                   </div>
                   <div>

@@ -44,17 +44,23 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     // Sinkronkan pengaturan dari server agar sama di semua perangkat
     const unsub = onAuthStateChangedListener((user) => {
       if (!user) return;
+      const localHasHide = localStorage.getItem("finora_hide_amounts") !== null;
+      const localHasLang = localStorage.getItem("finora_language") !== null;
       getProfile()
         .then((res) => {
           const d = res?.data;
           if (!d) return;
           if (d.language === "id" || d.language === "en") {
-            setLanguageState(d.language);
-            try { localStorage.setItem("finora_language", d.language); } catch { }
+            if (!localHasLang) {
+              setLanguageState(d.language);
+              try { localStorage.setItem("finora_language", d.language); } catch { }
+            }
           }
           if (typeof d.hide_amounts === "boolean") {
-            setHideAmounts(d.hide_amounts);
-            try { localStorage.setItem("finora_hide_amounts", d.hide_amounts ? "1" : "0"); } catch { }
+            if (!localHasHide) {
+              setHideAmounts(d.hide_amounts);
+              try { localStorage.setItem("finora_hide_amounts", d.hide_amounts ? "1" : "0"); } catch { }
+            }
           }
         })
         .catch(() => { });

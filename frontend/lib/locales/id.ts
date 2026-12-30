@@ -114,7 +114,7 @@ const id = {
     "accounts.balanceFlexible": "Saldo Akun",
     "accounts.viewCategories": "Lihat Kategori",
     "accounts.hintEnvelope": "💡 Saldo akun otomatis mengikuti jumlah alokasi seluruh kategori yang terhubung ke akun ini.",
-    "accounts.hintFlexible": "💡 Anda bebas memilih akun ini saat mencatat transaksi.",
+    "accounts.hintFlexible": "",
     "accounts.save": "Simpan Akun",
     "accounts.deleteTitle": "Hapus Akun",
     "accounts.deleteDescPre": "Yakin ingin menghapus",
@@ -176,9 +176,9 @@ const id = {
 
     // Halaman Transaksi
     "txp.title": "Transaksi",
-    "txp.subtitle": "Pantau pemasukan, pengeluaran, dan perpindahan dana Anda.",
+    "txp.subtitle": "Catat & pantau transaksi Anda.",
     "txp.historyTitle": "Riwayat Transaksi",
-    "txp.historySubtitle": "Filter atau catat pemasukan, pengeluaran, dan perpindahan dana",
+    "txp.historySubtitle": "Filter & kelola transaksi",
     "txp.addIncome": "Tambah Pemasukan",
     "txp.addExpense": "Tambah Pengeluaran",
     "txp.moveMoney": "Pindah Dana",
@@ -266,7 +266,7 @@ const id = {
 
     // Profile
     "profile.title": "Profil & Pengaturan",
-    "profile.subtitle": "Kelola akun, keamanan, tema tampilan, mode aplikasi, dan bahasa.",
+    "profile.subtitle": "Kelola akun & pengaturan aplikasi.",
     "profile.editProfile": "Ubah Profil",
     "profile.security": "Keamanan & PIN",
     "profile.theme": "Tema Tampilan",

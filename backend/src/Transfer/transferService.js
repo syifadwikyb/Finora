@@ -1,6 +1,7 @@
 const pool = require("../config/db");
 const transferRepository = require("./transferRepository");
 const categoryRepository = require("../Categories/categoryRepository");
+const accountRepository = require("../Accounts/accountRepository");
 
 const createHttpError = (statusCode, message) => {
     const error = new Error(message);
@@ -56,21 +57,44 @@ const validateTransferPayload = (payload) => {
         throw createHttpError(400, "Amount must be greater than 0");
     }
 
+    if (!payload.transfer_date || !/^\d{4}-\d{2}-\d{2}$/.test(payload.transfer_date)) {
+        throw createHttpError(400, "Transfer date is required");
+    }
+
+    const fromAccountId = payload.from_account_id ? Number(payload.from_account_id) : null;
+    const toAccountId = payload.to_account_id ? Number(payload.to_account_id) : null;
+
+    if (fromAccountId || toAccountId) {
+        if (!fromAccountId || !toAccountId) {
+            throw createHttpError(400, "Rekening asal dan tujuan wajib dipilih");
+        }
+        if (fromAccountId === toAccountId) {
+            throw createHttpError(400, "Rekening asal dan tujuan tidak boleh sama");
+        }
+        return {
+            amount,
+            fromAccountId,
+            toAccountId,
+            fromCategoryId: null,
+            toCategoryId: null,
+            transferDate: payload.transfer_date,
+            note: payload.note ? String(payload.note).trim() : null,
+        };
+    }
+
     const fromCategoryId = Number(payload.from_category_id);
     const toCategoryId = Number(payload.to_category_id);
     if (!fromCategoryId || !toCategoryId) {
-        throw createHttpError(400, "Source and destination categories are required");
+        throw createHttpError(400, "Source and destination are required");
     }
     if (fromCategoryId === toCategoryId) {
         throw createHttpError(400, "Source and destination must be different");
     }
 
-    if (!payload.transfer_date || !/^\d{4}-\d{2}-\d{2}$/.test(payload.transfer_date)) {
-        throw createHttpError(400, "Transfer date is required");
-    }
-
     return {
         amount,
+        fromAccountId: null,
+        toAccountId: null,
         fromCategoryId,
         toCategoryId,
         transferDate: payload.transfer_date,
@@ -81,6 +105,12 @@ const validateTransferPayload = (payload) => {
 // Batalkan efek saldo transfer lama: tarik dari tujuan, kembalikan ke asal.
 const reverseTransferEffect = async (client, transfer, userId, action) => {
     const amount = Number(transfer.amount);
+
+    if (!transfer.from_category_id && !transfer.to_category_id && transfer.from_account_id && transfer.to_account_id) {
+        await accountRepository.updateAccountBalance(transfer.to_account_id, -amount, client);
+        await accountRepository.updateAccountBalance(transfer.from_account_id, amount, client);
+        return;
+    }
 
     if (transfer.to_category_id) {
         await decreaseBalance(
@@ -102,8 +132,35 @@ const createTransfer = async (payload) => {
         throw createHttpError(400, "User ID is required");
     }
 
-    const { amount, fromCategoryId, toCategoryId, transferDate, note } =
+    const { amount, fromAccountId, toAccountId, fromCategoryId, toCategoryId, transferDate, note } =
         validateTransferPayload(payload);
+
+    if (fromAccountId && toAccountId) {
+        const [fromAcc, toAcc] = await Promise.all([
+            accountRepository.findAccountById(fromAccountId, userId),
+            accountRepository.findAccountById(toAccountId, userId),
+        ]);
+        if (!fromAcc || !toAcc) {
+            throw createHttpError(404, "Akun tidak ditemukan");
+        }
+        return runInTransaction(async (client) => {
+            await accountRepository.updateAccountBalance(fromAcc.id, -amount, client);
+            await accountRepository.updateAccountBalance(toAcc.id, amount, client);
+            return transferRepository.createTransfer(
+                {
+                    user_id: userId,
+                    from_category_id: null,
+                    to_category_id: null,
+                    from_account_id: fromAcc.id,
+                    to_account_id: toAcc.id,
+                    amount,
+                    note,
+                    transfer_date: transferDate,
+                },
+                client
+            );
+        });
+    }
 
     const [fromCategory, toCategory] = await Promise.all([
         categoryRepository.findCategoryById(fromCategoryId, userId),
@@ -114,13 +171,8 @@ const createTransfer = async (payload) => {
     }
 
     return runInTransaction(async (client) => {
-        // 1. Take the money out of the source
         await decreaseBalance(client, fromCategory.id, userId, amount, "this transfer");
-
-        // 2. Put it into the destination
         await categoryRepository.updateCategoryBalance(toCategory.id, amount, client);
-
-        // 3. Keep a record of the transfer
         return transferRepository.createTransfer(
             {
                 user_id: userId,

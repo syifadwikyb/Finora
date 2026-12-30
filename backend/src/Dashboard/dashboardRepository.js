@@ -94,7 +94,7 @@ const getRecentTransfers = async (userId, limit = 5) => {
   }
 };
 
-const getMonthlySummary = async (userId, months = 6) => {
+const getMonthlySummary = async (userId, months = 5) => {
   const query = `
     SELECT
       TO_CHAR(DATE_TRUNC('month', transaction_date), 'YYYY-MM') AS month,
@@ -114,6 +114,23 @@ const getMonthlySummary = async (userId, months = 6) => {
   });
 };
 
+const getMonthlyExpenseOverview = async (userId, months = 5) => {
+  const query = `
+    SELECT
+      TO_CHAR(DATE_TRUNC('month', t.transaction_date), 'YYYY-MM') AS month,
+      COALESCE(c.name, 'Uncategorized') AS "categoryName",
+      SUM(t.amount)::numeric AS "totalAmount"
+    FROM transactions t
+    LEFT JOIN categories c ON t.category_id = c.id
+    WHERE t.type = 'expense' AND t.user_id = $1
+      AND t.transaction_date >= (DATE_TRUNC('month', CURRENT_DATE) - ($2::int - 1) * INTERVAL '1 month')
+    GROUP BY DATE_TRUNC('month', t.transaction_date), c.name
+    ORDER BY DATE_TRUNC('month', t.transaction_date) DESC, "totalAmount" DESC
+  `;
+  const { rows } = await pool.query(query, [userId, months]);
+  return rows;
+};
+
 module.exports = {
   getTotalsAndCount,
   getExpenseOverviewGrouped,
@@ -121,4 +138,5 @@ module.exports = {
   getRecentTransfers,
   getAccountsSummary,
   getMonthlySummary,
+  getMonthlyExpenseOverview,
 };

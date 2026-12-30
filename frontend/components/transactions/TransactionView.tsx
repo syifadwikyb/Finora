@@ -54,7 +54,7 @@ export default function TransactionsView() {
     });
     const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
-    const PAGE_SIZE = 20;
+    const PAGE_SIZE = 15;
 
     // Modal & Edit state
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -312,7 +312,7 @@ export default function TransactionsView() {
             icon: ArrowLeftRight,
             onClick: handleOpenAddTransfer,
             color:
-                "from-indigo-600 to-indigo-500 hover:from-indigo-700 hover:to-indigo-600 shadow-indigo-500/25",
+                "from-amber-500 to-amber-500 hover:from-amber-600 hover:to-amber-600 shadow-amber-500/25",
         },
     ];
 

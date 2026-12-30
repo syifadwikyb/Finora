@@ -118,12 +118,20 @@ export default function SharedWalletsPage() {
           ]}
         />
 
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => { setForm("create"); setText(""); }} className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-            <Plus className="w-4 h-4" /> {t("sw.create")}
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          <button
+            onClick={() => { setForm("create"); setText(""); }}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+          >
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="truncate">{t("sw.create")}</span>
           </button>
-          <button onClick={() => { setForm("join"); setText(""); }} className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer">
-            <KeyRound className="w-4 h-4" /> {t("sw.join")}
+          <button
+            onClick={() => { setForm("join"); setText(""); }}
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+          >
+            <KeyRound className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span className="truncate">{t("sw.join")}</span>
           </button>
         </div>
 

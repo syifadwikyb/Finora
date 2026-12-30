@@ -9,6 +9,12 @@ interface TransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialData?: Transaction | null;
+  prefillData?: {
+    title?: string;
+    amount?: number;
+    type?: "income" | "expense";
+    transaction_date?: string;
+  } | null;
   defaultType?: "income" | "expense";
   categories: Category[];
   accounts?: Account[];
@@ -20,6 +26,7 @@ export default function TransactionModal({
   isOpen,
   onClose,
   initialData,
+  prefillData,
   defaultType = "expense",
   categories,
   accounts = [],
@@ -54,6 +61,7 @@ export default function TransactionModal({
 
         <TransactionForm
           initialData={initialData}
+          prefillData={prefillData}
           defaultType={defaultType}
           categories={categories}
           accounts={accounts}

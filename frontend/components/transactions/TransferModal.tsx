@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle, ArrowRight, ArrowUpDown, X } from "lucide-react";
 import { Account, Category, Transfer } from "@/lib/api";
 import { formatCurrency } from "@/lib/utils";
@@ -23,7 +23,7 @@ const localToday = () => {
 };
 
 const fieldClass =
-    "w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-xs";
+    "w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-xs";
 const labelClass = "block font-semibold text-slate-700 dark:text-slate-300 mb-1 text-xs";
 
 export default function TransferModal({
@@ -31,7 +31,6 @@ export default function TransferModal({
     onClose,
     initialData,
     accounts,
-    categories,
     onSubmit,
     loading,
 }: TransferModalProps) {
@@ -49,8 +48,8 @@ export default function TransferModal({
         if (!isOpen) return;
         setError(null);
         if (initialData) {
-            setFromId(initialData.from_category_id ? String(initialData.from_category_id) : "");
-            setToId(initialData.to_category_id ? String(initialData.to_category_id) : "");
+            setFromId(initialData.from_account_id ? String(initialData.from_account_id) : "");
+            setToId(initialData.to_account_id ? String(initialData.to_account_id) : "");
             setAmountDigits(String(Math.round(Number(initialData.amount))));
             setDate(String(initialData.transfer_date).slice(0, 10));
             setNote(initialData.note || "");
@@ -63,52 +62,16 @@ export default function TransferModal({
         }
     }, [isOpen, initialData]);
 
-    const accountNameOf = (c?: Category) => {
-        if (!c) return "";
-        return (
-            accounts.find((a) => a.id === c.account_id)?.name ||
-            c.account?.name ||
-            (isId ? "Tanpa akun" : "No account")
-        );
-    };
-
-    const groups = useMemo(() => {
-        const map = new Map<string, Category[]>();
-        categories.forEach((c) => {
-            const label =
-                accounts.find((a) => a.id === c.account_id)?.name ||
-                c.account?.name ||
-                (isId ? "Tanpa akun" : "No account");
-            map.set(label, [...(map.get(label) || []), c]);
-        });
-        return Array.from(map.entries());
-    }, [accounts, categories, isId]);
-
     if (!isOpen) return null;
 
-    const fromCategory = categories.find((c) => String(c.id) === fromId);
-    const toCategory = categories.find((c) => String(c.id) === toId);
+    const fromAccount = accounts.find((a) => String(a.id) === fromId);
+    const toAccount = accounts.find((a) => String(a.id) === toId);
     const restoredAmount =
-        initialData && String(initialData.from_category_id) === fromId
+        initialData && String(initialData.from_account_id) === fromId
             ? Number(initialData.amount)
             : 0;
-    const available = Number(fromCategory?.current_balance || 0) + restoredAmount;
+    const available = Number(fromAccount?.current_balance || 0) + restoredAmount;
     const amount = Number(amountDigits || 0);
-
-    const renderOptions = (excludeId: string) =>
-        groups.map(([label, list]) => {
-            const items = list.filter((c) => String(c.id) !== excludeId);
-            if (items.length === 0) return null;
-            return (
-                <optgroup key={label} label={label}>
-                    {items.map((c) => (
-                        <option key={c.id} value={c.id}>
-                            {c.name} · {formatCurrency(Number(c.current_balance || 0))}
-                        </option>
-                    ))}
-                </optgroup>
-            );
-        });
 
     const handleSwap = () => {
         setFromId(toId);
@@ -122,16 +85,16 @@ export default function TransferModal({
         if (!fromId || !toId) {
             setError(
                 isId
-                    ? "Pilih kategori asal dan kategori tujuan terlebih dahulu."
-                    : "Please choose where the money comes from and where it goes."
+                    ? "Pilih akun asal dan akun tujuan terlebih dahulu."
+                    : "Please select source and destination accounts."
             );
             return;
         }
         if (fromId === toId) {
             setError(
                 isId
-                    ? "Sumber dan tujuan tidak boleh sama."
-                    : "Source and destination must be different."
+                    ? "Akun asal dan tujuan tidak boleh sama."
+                    : "Source and destination accounts must be different."
             );
             return;
         }
@@ -139,19 +102,11 @@ export default function TransferModal({
             setError(isId ? "Nominal harus lebih besar dari 0." : "Amount must be greater than 0.");
             return;
         }
-        if (amount > available) {
-            setError(
-                isId
-                    ? `Saldo di "${fromCategory?.name}" tidak cukup. Tersedia: ${formatCurrency(available)}.`
-                    : `Insufficient balance in "${fromCategory?.name}". Available: ${formatCurrency(available)}.`
-            );
-            return;
-        }
 
         try {
             await onSubmit({
-                from_category_id: Number(fromId),
-                to_category_id: Number(toId),
+                from_account_id: Number(fromId),
+                to_account_id: Number(toId),
                 amount,
                 note: note.trim() || undefined,
                 transfer_date: date,
@@ -173,8 +128,8 @@ export default function TransferModal({
                         </h3>
                         <p className="text-xs text-slate-500">
                             {isId
-                                ? "Pindahkan dana antar kategori atau rekening, misal dari dompet ke bank"
-                                : "Move funds between accounts, e.g. from your wallet to your bank"}
+                                ? "Pindahkan uang antar akun, contoh BRI ke SeaBank"
+                                : "Move funds between accounts, e.g. BRI to SeaBank"}
                         </p>
                     </div>
                     <button
@@ -195,17 +150,23 @@ export default function TransferModal({
                         </div>
                     )}
 
-                    {/* From */}
+                    {/* From Account */}
                     <div>
-                        <label className={labelClass}>{isId ? "Dari *" : "From *"}</label>
+                        <label className={labelClass}>{isId ? "Dari Akun / Dompet *" : "From Account *"}</label>
                         <select value={fromId} onChange={(e) => setFromId(e.target.value)} className={fieldClass}>
-                            <option value="">{isId ? "-- Pilih kategori asal --" : "-- Select source category --"}</option>
-                            {renderOptions(toId)}
+                            <option value="">{isId ? "-- Pilih akun asal --" : "-- Select source account --"}</option>
+                            {accounts
+                                .filter((a) => String(a.id) !== toId)
+                                .map((a) => (
+                                    <option key={a.id} value={a.id}>
+                                        {a.name} · {formatCurrency(Number(a.current_balance || 0))}
+                                    </option>
+                                ))}
                         </select>
-                        {fromCategory && (
+                        {fromAccount && (
                             <p className="mt-1 text-[11px] text-slate-500">
                                 {isId ? "Tersedia:" : "Available:"}{" "}
-                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                <span className="font-semibold text-amber-600 dark:text-amber-400">
                                     {formatCurrency(available)}
                                 </span>
                             </p>
@@ -217,29 +178,35 @@ export default function TransferModal({
                         <button
                             type="button"
                             onClick={handleSwap}
-                            aria-label={isId ? "Tukar asal dan tujuan" : "Swap source and destination"}
+                            aria-label={isId ? "Tukar akun asal dan tujuan" : "Swap accounts"}
                             title={isId ? "Tukar" : "Swap"}
-                            className="p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:border-emerald-300 transition-colors cursor-pointer"
+                            className="p-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-amber-600 hover:border-amber-300 transition-colors cursor-pointer"
                         >
                             <ArrowUpDown className="w-4 h-4" />
                         </button>
                     </div>
 
-                    {/* To */}
+                    {/* To Account */}
                     <div>
-                        <label className={labelClass}>{isId ? "Ke *" : "To *"}</label>
+                        <label className={labelClass}>{isId ? "Ke Akun / Dompet *" : "To Account *"}</label>
                         <select value={toId} onChange={(e) => setToId(e.target.value)} className={fieldClass}>
-                            <option value="">{isId ? "-- Pilih kategori tujuan --" : "-- Select destination category --"}</option>
-                            {renderOptions(fromId)}
+                            <option value="">{isId ? "-- Pilih akun tujuan --" : "-- Select destination account --"}</option>
+                            {accounts
+                                .filter((a) => String(a.id) !== fromId)
+                                .map((a) => (
+                                    <option key={a.id} value={a.id}>
+                                        {a.name} · {formatCurrency(Number(a.current_balance || 0))}
+                                    </option>
+                                ))}
                         </select>
                     </div>
 
                     {/* Preview */}
-                    {fromCategory && toCategory && (
-                        <div className="flex items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                            <span className="truncate">{accountNameOf(fromCategory)}</span>
+                    {fromAccount && toAccount && (
+                        <div className="flex items-center justify-center gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/50 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            <span className="truncate">{fromAccount.name}</span>
                             <ArrowRight className="w-4 h-4 shrink-0" />
-                            <span className="truncate">{accountNameOf(toCategory)}</span>
+                            <span className="truncate">{toAccount.name}</span>
                         </div>
                     )}
 
@@ -247,11 +214,11 @@ export default function TransferModal({
                     <div>
                         <div className="flex items-center justify-between">
                             <label className={labelClass}>{t("common.amount")} (Rp) *</label>
-                            {fromCategory && available > 0 && (
+                            {fromAccount && available > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => setAmountDigits(String(Math.floor(available)))}
-                                    className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer mb-1"
+                                    className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer mb-1"
                                 >
                                     {isId ? "Gunakan semua" : "Use all"}
                                 </button>
@@ -283,7 +250,7 @@ export default function TransferModal({
                             <label className={labelClass}>{t("common.notes")}</label>
                             <input
                                 type="text"
-                                placeholder={isId ? "Contoh: Setor tunai ke bank" : "e.g. Deposit cash to bank"}
+                                placeholder={isId ? "Contoh: Transfer ke SeaBank" : "e.g. Transfer to SeaBank"}
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                                 className={fieldClass}
@@ -302,7 +269,7 @@ export default function TransferModal({
                         <button
                             type="submit"
                             disabled={loading}
-                            className="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                            className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                         >
                             {loading
                                 ? t("common.loading")

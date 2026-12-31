@@ -14,7 +14,7 @@ type NavGroup = {
 
 const NAV_GROUPS: NavGroup[] = [
   { key: "nav.home", href: "/", match: ["/"], icon: LayoutDashboard },
-  { key: "nav.transactions", href: "/transactions", match: ["/transactions", "/calendar"], icon: ReceiptText },
+  { key: "nav.transactions", href: "/transactions", match: ["/transactions", "/calendar", "/planning"], icon: ReceiptText },
   { key: "nav.wallets", href: "/accounts", match: ["/accounts", "/shared-wallets"], icon: Landmark },
   { key: "nav.categories", href: "/categories", match: ["/categories", "/tree"], icon: Tags },
   { key: "nav.profile", href: "/profile", match: ["/profile"], icon: User },
